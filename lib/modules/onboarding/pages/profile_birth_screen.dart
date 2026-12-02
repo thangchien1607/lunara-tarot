@@ -6,7 +6,7 @@ import '../../../core/app/app_router.dart';
 import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
 import '../../lunara_data/lunara_user_cubit.dart';
 
 /// 05 · Hồ sơ · Ngày sinh · Lunara
@@ -25,6 +25,7 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
   late final TextEditingController _yearCtrl;
   late final TextEditingController _timeCtrl;
   late final TextEditingController _placeCtrl;
+  bool _invalidDate = false;
 
   @override
   void initState() {
@@ -49,21 +50,33 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
     super.dispose();
   }
 
-  void _sync() {
-    context.read<LunaraUserCubit>().updateBirthProfile(
-          name: _nameCtrl.text.trim().isEmpty ? 'Linh' : _nameCtrl.text.trim(),
-          day: _dayCtrl.text.trim(),
-          month: _monthCtrl.text.trim(),
-          year: _yearCtrl.text.trim(),
-          birthTime: _timeCtrl.text.trim(),
-          birthPlace: _placeCtrl.text.trim(),
-        );
+  bool _save() {
+    final valid = context.read<LunaraUserCubit>().updateBirthProfile(
+      name: _nameCtrl.text.trim(),
+      day: _dayCtrl.text.trim(),
+      month: _monthCtrl.text.trim(),
+      year: _yearCtrl.text.trim(),
+      birthTime: _timeCtrl.text.trim(),
+      birthPlace: _placeCtrl.text.trim(),
+    );
+    if (_invalidDate != !valid) setState(() => _invalidDate = !valid);
+    return valid;
   }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<LunaraUserCubit>().state;
-    final zodiac = LunaraMockData.zodiacById(user.zodiacId);
+    final day = int.tryParse(_dayCtrl.text);
+    final month = int.tryParse(_monthCtrl.text);
+    final year = int.tryParse(_yearCtrl.text);
+    final sign =
+        day != null &&
+            month != null &&
+            year != null &&
+            LunaraUserCubit.isValidCalendarDate(year, month, day)
+        ? LunaraUserCubit.computeZodiacId(day, month)
+        : user.zodiacId;
+    final zodiac = LunaraCatalog.zodiacById(sign);
 
     return Scaffold(
       backgroundColor: LunaraColors.bgVoid,
@@ -80,8 +93,12 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                     const LunaraBadge(text: 'Bước 1/2'),
                     TextButton(
                       onPressed: () {
-                        context.read<LunaraUserCubit>().completeOnboarding();
-                        context.router.replace(const MainRoute());
+                        if (user.onboardingDone) {
+                          context.router.maybePop();
+                        } else {
+                          context.read<LunaraUserCubit>().completeOnboarding();
+                          context.router.replaceAll([const MainRoute()]);
+                        }
                       },
                       child: Text(
                         'Bỏ qua',
@@ -136,7 +153,8 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                             _glassTextField(
                               controller: _nameCtrl,
                               hint: 'Nhập tên của bạn',
-                              onChanged: (_) => _sync(),
+                              onChanged: (_) =>
+                                  setState(() => _invalidDate = false),
                             ),
                           ],
                         ),
@@ -177,12 +195,18 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                                     hint: '08',
                                     textAlign: TextAlign.center,
                                     keyboardType: TextInputType.number,
-                                    onChanged: (_) => _sync(),
+                                    onChanged: (_) =>
+                                        setState(() => _invalidDate = false),
                                   ),
                                 ),
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Text('/', style: LunaraTypography.title()),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: Text(
+                                    '/',
+                                    style: LunaraTypography.title(),
+                                  ),
                                 ),
                                 Expanded(
                                   child: _glassTextField(
@@ -190,12 +214,18 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                                     hint: '03',
                                     textAlign: TextAlign.center,
                                     keyboardType: TextInputType.number,
-                                    onChanged: (_) => _sync(),
+                                    onChanged: (_) =>
+                                        setState(() => _invalidDate = false),
                                   ),
                                 ),
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Text('/', style: LunaraTypography.title()),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: Text(
+                                    '/',
+                                    style: LunaraTypography.title(),
+                                  ),
                                 ),
                                 Expanded(
                                   flex: 2,
@@ -204,12 +234,22 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                                     hint: '1999',
                                     textAlign: TextAlign.center,
                                     keyboardType: TextInputType.number,
-                                    onChanged: (_) => _sync(),
+                                    onChanged: (_) =>
+                                        setState(() => _invalidDate = false),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 14),
+                            if (_invalidDate) ...[
+                              Text(
+                                'Ngày sinh không hợp lệ (vui lòng kiểm tra lại ngày/tháng).',
+                                style: LunaraTypography.caption(
+                                  color: LunaraColors.accentRose,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                             // Live zodiac detection pill
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -218,32 +258,43 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                               ),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
-                                color: LunaraColors.accentViolet.withValues(alpha: 0.14),
+                                color: LunaraColors.accentViolet.withValues(
+                                  alpha: 0.14,
+                                ),
                                 border: Border.all(
-                                  color: LunaraColors.accentViolet.withValues(alpha: 0.35),
+                                  color: LunaraColors.accentViolet.withValues(
+                                    alpha: 0.35,
+                                  ),
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   Text(
-                                    zodiac.symbol,
+                                    sign.isEmpty ? '✦' : zodiac.symbol,
                                     style: const TextStyle(fontSize: 22),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '${zodiac.nameVi} • ${zodiac.dateRange}',
+                                          sign.isEmpty
+                                              ? 'Chưa chọn cung'
+                                              : '${zodiac.nameVi} • ${zodiac.dateRange}',
                                           style: LunaraTypography.label(
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                         Text(
-                                          'Nguyên tố ${zodiac.element}',
+                                          sign.isEmpty
+                                              ? 'Bạn có thể chọn cung sau'
+                                              : 'Nguyên tố ${zodiac.element}',
                                           style: LunaraTypography.caption(
-                                            color: LunaraColors.elementColor(zodiac.element),
+                                            color: LunaraColors.elementColor(
+                                              zodiac.element,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -283,7 +334,8 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                               _glassTextField(
                                 controller: _timeCtrl,
                                 hint: '21:15 · Tối',
-                                onChanged: (_) => _sync(),
+                                onChanged: (_) =>
+                                    setState(() => _invalidDate = false),
                               ),
                             CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
@@ -292,7 +344,9 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                               checkColor: LunaraColors.textOnGold,
                               value: user.unknownBirthTime,
                               onChanged: (v) {
-                                context.read<LunaraUserCubit>().updateBirthProfile(
+                                context
+                                    .read<LunaraUserCubit>()
+                                    .updateBirthProfile(
                                       unknownBirthTime: v ?? false,
                                     );
                               },
@@ -323,7 +377,8 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                             _glassTextField(
                               controller: _placeCtrl,
                               hint: 'TP. Hồ Chí Minh',
-                              onChanged: (_) => _sync(),
+                              onChanged: (_) =>
+                                  setState(() => _invalidDate = false),
                             ),
                           ],
                         ),
@@ -331,11 +386,15 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
                       const SizedBox(height: 22),
 
                       LiquidGlassPillButton(
-                        label: 'Tiếp tục',
+                        label: user.onboardingDone ? 'Lưu hồ sơ' : 'Tiếp tục',
                         trailingIcon: Icons.arrow_forward_rounded,
                         onPressed: () {
-                          _sync();
-                          context.router.push(const ProfileInterestsRoute());
+                          if (!_save()) return;
+                          if (user.onboardingDone) {
+                            context.router.maybePop();
+                          } else {
+                            context.router.push(const ProfileInterestsRoute());
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -378,7 +437,10 @@ class _ProfileBirthScreenState extends State<ProfileBirthScreen> {
         ),
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.06),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),

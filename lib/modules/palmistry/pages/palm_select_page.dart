@@ -46,7 +46,8 @@ class _PalmSelectPageState extends State<PalmSelectPage> {
                       ],
                     ),
                     GestureDetector(
-                      onTap: () => context.router.push(const PalmPrivacyRoute()),
+                      onTap: () =>
+                          context.router.push(const PalmPrivacyRoute()),
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -125,8 +126,10 @@ class _PalmSelectPageState extends State<PalmSelectPage> {
                 LiquidGlassPillButton(
                   label: 'Tiếp tục với $_selectedHand',
                   trailingIcon: Icons.arrow_forward_rounded,
-                  onPressed: () => context.router.push(
-                    PalmGuideRoute(handSide: _selectedHand),
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Xem chỉ tay chưa mở trong bản này.'),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

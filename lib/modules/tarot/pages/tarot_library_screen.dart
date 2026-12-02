@@ -5,7 +5,7 @@ import '../../../core/app/app_router.dart';
 import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
 
 /// 23 · Tarot · Thư viện 78 lá · Lunara
 @RoutePage()
@@ -31,14 +31,7 @@ class _TarotLibraryScreenState extends State<TarotLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cards = LunaraMockData.all78TarotCards.where((c) {
-      final suitMatch = _selectedSuit == 'all' || c.suit == _selectedSuit;
-      final q = _query.trim().toLowerCase();
-      final queryMatch = q.isEmpty ||
-          c.nameEn.toLowerCase().contains(q) ||
-          c.nameVi.toLowerCase().contains(q);
-      return suitMatch && queryMatch;
-    }).toList();
+    final cards = LunaraCatalog.searchTarot(_selectedSuit, _query);
 
     return Scaffold(
       backgroundColor: LunaraColors.bgVoid,
@@ -147,8 +140,9 @@ class _TarotLibraryScreenState extends State<TarotLibraryScreen> {
                                 '✦',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: LunaraColors.accentGold
-                                      .withValues(alpha: 0.7),
+                                  color: LunaraColors.accentGold.withValues(
+                                    alpha: 0.7,
+                                  ),
                                 ),
                               ),
                             ],

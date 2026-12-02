@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'lunara_colors.dart';
 
-/// Typography system for Lunara:
-/// - Display / Serif: Cormorant Garamond (full Vietnamese support)
-/// - Body / UI Sans: Be Vietnam Pro (optimized for Vietnamese diacritics)
+/// Bundled Roboto body styles and a platform serif display family.
 class LunaraTypography {
   LunaraTypography._();
 
@@ -16,7 +13,9 @@ class LunaraTypography {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(
+      fontFamily: 'Georgia',
+      fontFamilyFallback: const ['Noto Serif', 'serif', 'Roboto'],
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -32,7 +31,9 @@ class LunaraTypography {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(
+      fontFamily: 'Georgia',
+      fontFamilyFallback: const ['Noto Serif', 'serif', 'Roboto'],
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -47,7 +48,9 @@ class LunaraTypography {
     FontWeight fontWeight = FontWeight.w600,
     double? height,
   }) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(
+      fontFamily: 'Georgia',
+      fontFamilyFallback: const ['Noto Serif', 'serif', 'Roboto'],
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -59,7 +62,9 @@ class LunaraTypography {
     Color color = LunaraColors.accentGold,
     double fontSize = 14,
   }) {
-    return GoogleFonts.cormorantGaramond(
+    return TextStyle(
+      fontFamily: 'Georgia',
+      fontFamilyFallback: const ['Noto Serif', 'serif', 'Roboto'],
       color: color,
       fontSize: fontSize,
       fontStyle: FontStyle.italic,
@@ -73,7 +78,8 @@ class LunaraTypography {
     double fontSize = 18,
     FontWeight fontWeight = FontWeight.w600,
   }) {
-    return GoogleFonts.beVietnamPro(
+    return TextStyle(
+      fontFamily: 'Roboto',
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -87,7 +93,8 @@ class LunaraTypography {
     FontWeight fontWeight = FontWeight.w400,
     double? height,
   }) {
-    return GoogleFonts.beVietnamPro(
+    return TextStyle(
+      fontFamily: 'Roboto',
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -101,7 +108,8 @@ class LunaraTypography {
     FontWeight fontWeight = FontWeight.w500,
     double? letterSpacing,
   }) {
-    return GoogleFonts.beVietnamPro(
+    return TextStyle(
+      fontFamily: 'Roboto',
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -116,7 +124,8 @@ class LunaraTypography {
     FontWeight fontWeight = FontWeight.w400,
     double? letterSpacing,
   }) {
-    return GoogleFonts.beVietnamPro(
+    return TextStyle(
+      fontFamily: 'Roboto',
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,

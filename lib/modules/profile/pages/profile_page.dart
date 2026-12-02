@@ -7,7 +7,9 @@ import '../../../shared/lunara/glass_quality_cubit.dart';
 import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../astrology/horoscope_cubit.dart';
+import '../../lunara_data/lunara_catalog.dart';
+import '../../lunara_data/lunara_clock.dart';
 import '../../lunara_data/lunara_user_cubit.dart';
 
 /// 10 · Tôi · Lunara
@@ -18,7 +20,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<LunaraUserCubit>().state;
-    final zodiac = LunaraMockData.zodiacById(user.zodiacId);
+    final zodiac = LunaraCatalog.zodiacById(user.zodiacId);
     final glassQuality = context.watch<GlassQualityCubit>().state;
 
     return Scaffold(
@@ -55,7 +57,8 @@ class ProfilePage extends StatelessWidget {
                     LiquidGlassChip(
                       label: 'Sửa hồ sơ',
                       selected: true,
-                      onTap: () => context.router.push(const ProfileBirthRoute()),
+                      onTap: () =>
+                          context.router.push(const ProfileBirthRoute()),
                     ),
                   ],
                 ),
@@ -81,13 +84,15 @@ class ProfilePage extends StatelessWidget {
                                 ],
                               ),
                               border: Border.all(
-                                color: LunaraColors.accentGold.withValues(alpha: 0.6),
+                                color: LunaraColors.accentGold.withValues(
+                                  alpha: 0.6,
+                                ),
                                 width: 1.5,
                               ),
                             ),
                             child: Center(
                               child: Text(
-                                zodiac.symbol,
+                                user.zodiacId.isEmpty ? '✦' : zodiac.symbol,
                                 style: const TextStyle(fontSize: 28),
                               ),
                             ),
@@ -103,35 +108,27 @@ class ProfilePage extends StatelessWidget {
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      user.name,
+                                      user.name.isEmpty
+                                          ? 'Hồ sơ của bạn'
+                                          : user.name,
                                       style: LunaraTypography.displaySmall(
                                         fontSize: 24,
                                       ),
-                                    ),
-                                    const LunaraBadge(
-                                      text: 'Hành trình 82 ngày',
-                                      color: LunaraColors.accentViolet,
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${user.formattedBirthDate} · ${user.birthPlace}',
-                                  style: LunaraTypography.caption(fontSize: 12.5),
+                                  [user.formattedBirthDate, user.birthPlace]
+                                      .where((part) => part.isNotEmpty)
+                                      .join(' · '),
+                                  style: LunaraTypography.caption(
+                                    fontSize: 12.5,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          _triadTile('☀️ Mặt Trời', zodiac.nameVi),
-                          const SizedBox(width: 8),
-                          _triadTile('🌙 Mặt Trăng', 'Thiên Bình'),
-                          const SizedBox(width: 8),
-                          _triadTile('⬆️ Cung Mọc', 'Bọ Cạp'),
                         ],
                       ),
                     ],
@@ -139,115 +136,42 @@ class ProfilePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // Premium Upgrade Banner
-                LiquidGlassCard(
-                  goldAccent: true,
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(18),
-                  onTap: () => context.router.push(const PremiumRoute()),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: LunaraColors.accentGold.withValues(alpha: 0.2),
-                        ),
-                        child: const Icon(
-                          Icons.workspace_premium_rounded,
-                          color: LunaraColors.accentGold,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  user.isPremium
-                                      ? 'Lunara Premium Đang Hoạt Động'
-                                      : 'Nâng cấp Lunara Premium',
-                                  style: LunaraTypography.label(
-                                    fontWeight: FontWeight.w600,
-                                    color: LunaraColors.accentGold,
-                                  ),
-                                ),
-                                if (!user.isPremium)
-                                  const LunaraBadge(text: 'Ưu đãi'),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Không quảng cáo · Quét chỉ tay & Chat AI không giới hạn · Xuất PDF lá số',
-                              style: LunaraTypography.caption(fontSize: 11.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: LunaraColors.accentGold,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // History Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Lịch sử của bạn',
-                      style: LunaraTypography.displaySmall(fontSize: 21),
-                    ),
-                    Text(
-                      'Xem tất cả',
-                      style: LunaraTypography.caption(
-                        color: LunaraColors.accentGold,
-                      ),
-                    ),
-                  ],
+                Text(
+                  'Lịch sử Tarot',
+                  style: LunaraTypography.displaySmall(fontSize: 21),
                 ),
                 const SizedBox(height: 10),
                 LiquidGlassCard(
                   borderRadius: 24,
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   child: Column(
                     children: [
-                      _historyTile(
-                        emoji: '🎴',
-                        title: 'Bài Tarot đã rút',
-                        subtitle: 'Gần nhất: Hôm nay, 08:30',
-                        badge: '12 lượt',
-                        onTap: () => context.router.push(
-                          TarotResultRoute(cardIndex: 17, spreadTitle: 'Lá bài hôm nay'),
+                      if (user.tarotHistory.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text('Chưa có bài Tarot đã lưu.'),
                         ),
-                      ),
-                      const Divider(height: 1),
-                      _historyTile(
-                        emoji: '✋',
-                        title: 'Chỉ tay đã quét',
-                        subtitle: 'Bàn tay trái · Tâm đạo sâu',
-                        badge: '3 lần',
-                        onTap: () => context.router.push(
-                          PalmResultRoute(handSide: 'Tay trái'),
+                      for (final reading in user.tarotHistory.take(4))
+                        ListTile(
+                          title: Text(reading.spreadTitle),
+                          subtitle: Text(reading.localDate),
+                          onTap: () => context.router.push(
+                            TarotResultRoute(reading: reading),
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Xóa bài Tarot',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _deleteReading(context, reading),
+                          ),
                         ),
-                      ),
-                      const Divider(height: 1),
-                      _historyTile(
-                        emoji: '✨',
-                        title: 'Trò chuyện cùng AI',
-                        subtitle: 'Chủ đề: Tình duyên & Định mệnh',
-                        badge: '8 cuộc',
-                        onTap: () => context.router.push(ChatAiRoute()),
-                      ),
+                      if (user.tarotHistory.length > 4)
+                        TextButton(
+                          onPressed: () => _showHistory(context),
+                          child: const Text('Xem tất cả'),
+                        ),
                     ],
                   ),
                 ),
@@ -294,7 +218,9 @@ class ProfilePage extends StatelessWidget {
                                 ),
                                 Text(
                                   'Thông điệp vũ trụ mỗi ban mai',
-                                  style: LunaraTypography.caption(fontSize: 11.5),
+                                  style: LunaraTypography.caption(
+                                    fontSize: 11.5,
+                                  ),
                                 ),
                               ],
                             ),
@@ -307,6 +233,18 @@ class ProfilePage extends StatelessWidget {
                                 .setDailyReminder(v),
                           ),
                         ],
+                      ),
+                      const Divider(height: 22),
+                      _settingRow(
+                        icon: Icons.schedule,
+                        title: 'Múi giờ',
+                        onTap: () => _editTimeZone(context, user.timeZone),
+                        trailing: Flexible(
+                          child: Text(
+                            user.timeZone,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ),
                       const Divider(height: 22),
                       // Glass Quality 3-tier switcher: Full | Lite | Giảm
@@ -348,8 +286,7 @@ class ProfilePage extends StatelessWidget {
                       _settingRow(
                         icon: Icons.shield_outlined,
                         title: 'Quản lý & xóa dữ liệu',
-                        onTap: () =>
-                            context.router.push(const PalmPrivacyRoute()),
+                        onTap: () => _deleteAll(context),
                         trailing: const Icon(
                           Icons.chevron_right_rounded,
                           color: LunaraColors.textTertiary,
@@ -384,47 +321,116 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _triadTile(String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: Colors.white.withValues(alpha: 0.05),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+  Future<void> _editTimeZone(BuildContext context, String current) async {
+    var draft = current;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Múi giờ'),
+        content: TextFormField(
+          initialValue: current,
+          onChanged: (value) => draft = value,
+          decoration: const InputDecoration(hintText: 'Asia/Ho_Chi_Minh'),
         ),
-        child: Column(
-          children: [
-            Text(label, style: LunaraTypography.caption(fontSize: 10.5)),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: LunaraTypography.label(
-                fontSize: 13,
-                color: LunaraColors.accentGold,
-                fontWeight: FontWeight.w600,
-              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Hủy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, draft.trim()),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || selected == null) return;
+    if (!LunaraClock.hasZone(selected)) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Múi giờ chưa hợp lệ.')));
+      return;
+    }
+    context.read<LunaraUserCubit>().setTimeZone(selected);
+  }
+
+  Future<bool> _confirmDelete(BuildContext context, String title) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Xóa'),
             ),
           ],
         ),
-      ),
-    );
+      ) ==
+      true;
+
+  Future<void> _deleteReading(
+    BuildContext context,
+    TarotReadingRecord reading,
+  ) async {
+    if (await _confirmDelete(context, 'Xóa bài Tarot này?') &&
+        context.mounted) {
+      context.read<LunaraUserCubit>().deleteReading(reading);
+    }
   }
 
-  Widget _historyTile({
-    required String emoji,
-    required String title,
-    required String subtitle,
-    required String badge,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-      onTap: onTap,
-      leading: Text(emoji, style: const TextStyle(fontSize: 22)),
-      title: Text(title, style: LunaraTypography.label(fontSize: 14)),
-      subtitle: Text(subtitle, style: LunaraTypography.caption(fontSize: 11.5)),
-      trailing: LunaraBadge(text: badge, color: LunaraColors.accentViolet),
+  Future<void> _deleteAll(BuildContext context) async {
+    if (!await _confirmDelete(
+          context,
+          'Xóa hồ sơ, tùy chọn và toàn bộ lịch sử trên thiết bị này?',
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    final user = context.read<LunaraUserCubit>();
+    final horoscopes = context.read<HoroscopeCubit>();
+    context.read<GlassQualityCubit>().setQuality(GlassQuality.full);
+    await Future.wait([user.deleteAllUserData(), horoscopes.clear()]);
+    if (context.mounted) {
+      context.router.root.replaceAll([const OnboardingRoute()]);
+    }
+  }
+
+  void _showHistory(BuildContext context) {
+    final cubit = context.read<LunaraUserCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) {
+        return BlocBuilder<LunaraUserCubit, LunaraUserState>(
+          bloc: cubit,
+          builder: (_, state) {
+            return ListView.builder(
+              itemCount: state.tarotHistory.length,
+              itemBuilder: (_, index) {
+                final reading = state.tarotHistory[index];
+                return ListTile(
+                  title: Text(reading.spreadTitle),
+                  subtitle: Text(reading.localDate),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    context.router.push(TarotResultRoute(reading: reading));
+                  },
+                  trailing: IconButton(
+                    tooltip: 'Xóa bài Tarot',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteReading(context, reading),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 
@@ -478,7 +484,9 @@ class ProfilePage extends StatelessWidget {
               label,
               style: LunaraTypography.label(
                 fontSize: 13,
-                color: active ? LunaraColors.accentGold : LunaraColors.textSecondary,
+                color: active
+                    ? LunaraColors.accentGold
+                    : LunaraColors.textSecondary,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w400,
               ),
             ),

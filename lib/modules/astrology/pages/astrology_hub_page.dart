@@ -7,8 +7,9 @@ import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_painters.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
 import '../../lunara_data/lunara_user_cubit.dart';
+import '../daily_horoscope_text.dart';
 
 /// 24 · Cung hoàng đạo | 27 · Chòm sao | 28 · Lá số sinh
 @RoutePage()
@@ -20,19 +21,17 @@ class AstrologyHubPage extends StatefulWidget {
 }
 
 class _AstrologyHubPageState extends State<AstrologyHubPage> {
-  int _section = 0; // 0: Cung hoàng đạo (24), 1: Chòm sao (27), 2: Lá số sinh (28)
-  String _selectedZodiacId = 'pisces';
-  int _periodIndex = 0; // 0: Hôm nay, 1: Tuần, 2: Tháng
+  int _section = 0;
+  String? _selectedZodiacId;
   int _constellationIndex = 0;
   bool _arEnabled = false;
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<LunaraUserCubit>().state;
-    final zodiac = LunaraMockData.zodiacById(_selectedZodiacId);
+    final zodiac = LunaraCatalog.zodiacById(_selectedZodiacId ?? user.zodiacId);
     final mood = switch (_section) {
       1 => CosmicMood.constellationNight,
-      2 => CosmicMood.defaultCosmic,
       _ => CosmicMood.zodiacElement,
     };
 
@@ -40,8 +39,9 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
       backgroundColor: LunaraColors.bgVoid,
       body: CosmicBackground(
         mood: mood,
-        customOrbColor:
-            _section == 0 ? LunaraColors.elementColor(zodiac.element) : null,
+        customOrbColor: _section == 0
+            ? LunaraColors.elementColor(zodiac.element)
+            : null,
         child: SafeArea(
           bottom: false,
           child: Column(
@@ -68,15 +68,12 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                             ),
                             Text(
                               'Cung & Sao',
-                              style: LunaraTypography.displayMedium(fontSize: 30),
+                              style: LunaraTypography.displayMedium(
+                                fontSize: 30,
+                              ),
                             ),
                           ],
                         ),
-                        if (_section == 2)
-                          const LunaraBadge(
-                            text: 'Thời khắc thực',
-                            color: LunaraColors.accentCyan,
-                          ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -87,7 +84,6 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                         children: [
                           _segTab('Cung hoàng đạo', 0),
                           _segTab('Chòm sao', 1),
-                          _segTab('Lá số sinh', 2),
                         ],
                       ),
                     ),
@@ -100,8 +96,7 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
                   child: switch (_section) {
                     1 => _buildConstellations27(context),
-                    2 => _buildBirthChart28(context, user),
-                    _ => _buildZodiac24(context, zodiac),
+                    _ => _buildZodiac24(context, zodiac, user),
                   },
                 ),
               ),
@@ -138,7 +133,9 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
               overflow: TextOverflow.ellipsis,
               style: LunaraTypography.caption(
                 fontSize: 12,
-                color: active ? LunaraColors.accentGold : LunaraColors.textSecondary,
+                color: active
+                    ? LunaraColors.accentGold
+                    : LunaraColors.textSecondary,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
@@ -149,7 +146,11 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
   }
 
   /// Screen 24 · Cung hoàng đạo
-  Widget _buildZodiac24(BuildContext context, ZodiacSignData zodiac) {
+  Widget _buildZodiac24(
+    BuildContext context,
+    ZodiacSignData zodiac,
+    LunaraUserState user,
+  ) {
     final elemColor = LunaraColors.elementColor(zodiac.element);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,7 +163,9 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
               style: LunaraTypography.caption(letterSpacing: 1.2),
             ),
             Text(
-              'Cung của bạn: Song Ngư',
+              user.zodiacId.isEmpty
+                  ? 'Chọn cung của bạn'
+                  : 'Cung của bạn: ${LunaraCatalog.zodiacById(user.zodiacId).nameVi}',
               style: LunaraTypography.caption(color: LunaraColors.accentGold),
             ),
           ],
@@ -174,11 +177,11 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
           height: 72,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: LunaraMockData.zodiacSigns.length,
+            itemCount: LunaraCatalog.zodiacSigns.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
-              final z = LunaraMockData.zodiacSigns[i];
-              final selected = z.id == _selectedZodiacId;
+              final z = LunaraCatalog.zodiacSigns[i];
+              final selected = z.id == zodiac.id;
               return GestureDetector(
                 onTap: () => setState(() => _selectedZodiacId = z.id),
                 child: AnimatedContainer(
@@ -220,21 +223,6 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
         ),
         const SizedBox(height: 14),
 
-        // Hôm nay | Tuần | Tháng chips
-        Row(
-          children: [
-            for (final (i, label) in [(0, 'Hôm nay'), (1, 'Tuần'), (2, 'Tháng')]) ...[
-              LiquidGlassChip(
-                label: label,
-                selected: _periodIndex == i,
-                onTap: () => setState(() => _periodIndex = i),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ],
-        ),
-        const SizedBox(height: 14),
-
         // Main Zodiac Daily Card
         LiquidGlassCard(
           borderRadius: 26,
@@ -265,83 +253,21 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
-                '“${zodiac.dailyMessage}”',
-                style: LunaraTypography.body(
-                  fontSize: 14.5,
-                  color: LunaraColors.textPrimary,
+              DailyHoroscopeText(sign: zodiac.id, timeZone: user.timeZone),
+              if (user.zodiacId != zodiac.id) ...[
+                const SizedBox(height: 12),
+                LiquidGlassPillButton(
+                  label: 'Dùng cung này cho trang Hôm nay',
+                  primary: false,
+                  onPressed: () => context
+                      .read<LunaraUserCubit>()
+                      .setManualZodiac(zodiac.id),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  _statBox('Số may mắn', zodiac.luckyNumber),
-                  const SizedBox(width: 8),
-                  _statBox('Màu sắc', zodiac.luckyColor.split('&').first.trim()),
-                  const SizedBox(width: 8),
-                  _statBox('Giờ đẹp', zodiac.luckyHour),
-                ],
-              ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 16),
-
-        // 5 Aspect Energy Scores
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Chỉ số năng lượng ngày',
-              style: LunaraTypography.displaySmall(fontSize: 20),
-            ),
-            Text('5 phương diện', style: LunaraTypography.caption()),
-          ],
-        ),
-        const SizedBox(height: 10),
-        LiquidGlassCard(
-          borderRadius: 24,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              _aspectBar(
-                'Tình yêu',
-                zodiac.loveScore,
-                'Cởi mở lắng nghe sẽ giúp kết nối trở nên ấm áp và sâu sắc hơn.',
-                LunaraColors.accentRose,
-              ),
-              const Divider(height: 20),
-              _aspectBar(
-                'Công việc',
-                zodiac.workScore,
-                'Phù hợp để hoàn thiện các ý tưởng sáng tạo thay vì vội vàng quyết định.',
-                LunaraColors.accentCyan,
-              ),
-              const Divider(height: 20),
-              _aspectBar(
-                'Tiền bạc',
-                zodiac.moneyScore,
-                'Chi tiêu cân bằng, tránh mua sắm theo cảm xúc buổi tối.',
-                LunaraColors.accentGold,
-              ),
-              const Divider(height: 20),
-              _aspectBar(
-                'Sức khỏe',
-                zodiac.healthScore,
-                'Ngủ sớm và uống đủ nước giúp tinh thần nhẹ nhàng hơn.',
-                LunaraColors.accentMint,
-              ),
-              const Divider(height: 20),
-              _aspectBar(
-                'Gia đình',
-                zodiac.familyScore,
-                'Một lời hỏi thăm nhỏ mang lại cảm giác bình yên cho cả nhà.',
-                LunaraColors.accentViolet,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
 
         // Quick Links to Screen 25 (Hợp cung) & Screen 26 (Tìm hiểu cung)
         Row(
@@ -361,9 +287,12 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                       color: LunaraColors.accentGold,
                     ),
                     const SizedBox(height: 10),
-                    Text('Hợp cung', style: LunaraTypography.title(fontSize: 15)),
                     Text(
-                      'Đo độ tương hợp 2 cung',
+                      'Hợp cung',
+                      style: LunaraTypography.title(fontSize: 15),
+                    ),
+                    Text(
+                      'Khám phá cách hai cung kết nối',
                       style: LunaraTypography.caption(fontSize: 11.5),
                     ),
                   ],
@@ -375,9 +304,8 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
               child: LiquidGlassCard(
                 borderRadius: 20,
                 padding: const EdgeInsets.all(16),
-                onTap: () => context.router.push(
-                  ZodiacDetailRoute(zodiacId: zodiac.id),
-                ),
+                onTap: () =>
+                    context.router.push(ZodiacDetailRoute(zodiacId: zodiac.id)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -407,7 +335,7 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
 
   /// Screen 27 · Chòm sao
   Widget _buildConstellations27(BuildContext context) {
-    final c = LunaraMockData.constellations[_constellationIndex];
+    final c = LunaraCatalog.constellations[_constellationIndex];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -436,10 +364,10 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
           height: 36,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: LunaraMockData.constellations.length,
+            itemCount: LunaraCatalog.constellations.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
-              final item = LunaraMockData.constellations[i];
+              final item = LunaraCatalog.constellations[i];
               return LiquidGlassChip(
                 label: item.nameVi.replaceFirst('Chòm sao ', ''),
                 selected: _constellationIndex == i,
@@ -460,7 +388,10 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(c.nameVi, style: LunaraTypography.displaySmall(fontSize: 24)),
+                  Text(
+                    c.nameVi,
+                    style: LunaraTypography.displaySmall(fontSize: 24),
+                  ),
                   const LunaraBadge(
                     text: 'Đang chọn',
                     color: LunaraColors.accentCyan,
@@ -478,9 +409,9 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _statBox('Sao sáng nhất', c.brightestStar),
+                  Expanded(child: Text('Sao sáng nhất · ${c.brightestStar}')),
                   const SizedBox(width: 10),
-                  _statBox('Dễ quan sát', c.bestSeason),
+                  Expanded(child: Text('Dễ quan sát · ${c.bestSeason}')),
                 ],
               ),
               const SizedBox(height: 12),
@@ -502,7 +433,9 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Danh mục 88 chòm sao quốc tế (IAU) ✦'),
+                            content: Text(
+                              'Danh mục 88 chòm sao quốc tế (IAU) ✦',
+                            ),
                           ),
                         );
                       },
@@ -515,7 +448,8 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                     fullWidth: false,
                     onPressed: () => context.router.push(
                       ChatAiRoute(
-                        initialTopic: 'Kể cho mình nghe thần thoại về ${c.nameVi} nhé?',
+                        initialTopic:
+                            'Kể cho mình nghe thần thoại về ${c.nameVi} nhé?',
                       ),
                     ),
                   ),
@@ -525,285 +459,6 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
           ),
         ),
       ],
-    );
-  }
-
-  /// Screen 28 · Lá số sinh
-  Widget _buildBirthChart28(BuildContext context, LunaraUserState user) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        LiquidGlassCard(
-          borderRadius: 18,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.person_pin_circle_outlined,
-                color: LunaraColors.accentGold,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${user.name} · ${user.formattedBirthDate} · ${user.birthTime} · ${user.birthPlace}',
-                  style: LunaraTypography.caption(
-                    color: LunaraColors.textPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        LiquidGlassCard(
-          borderRadius: 26,
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '✦ Bản đồ sao cá nhân',
-                    style: LunaraTypography.title(fontSize: 16),
-                  ),
-                  const LunaraBadge(
-                    text: 'Hệ Placidus',
-                    color: LunaraColors.accentViolet,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const Center(child: BirthChartWheelWidget(size: 242)),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _legendDot(LunaraColors.accentCyan, 'Tam hợp (Trine)'),
-                  const SizedBox(width: 12),
-                  _legendDot(LunaraColors.accentGold, 'Lục hợp (Sextile)'),
-                  const SizedBox(width: 12),
-                  _legendDot(LunaraColors.accentRose, 'Vuông góc'),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Big 3: Sun / Moon / Rising
-        Row(
-          children: [
-            _bigThreeCard('Mặt Trời', 'Song Ngư ♓', 'Bản ngã'),
-            const SizedBox(width: 8),
-            _bigThreeCard('Mặt Trăng', 'Thiên Bình ♎', 'Cảm xúc'),
-            const SizedBox(width: 8),
-            _bigThreeCard('Cung Mọc', 'Bọ Cạp ♏', 'Ấn tượng đầu'),
-          ],
-        ),
-        const SizedBox(height: 18),
-
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '✧ Diễn giải hành tinh',
-              style: LunaraTypography.displaySmall(fontSize: 20),
-            ),
-            Text('Nhà 1 — 12', style: LunaraTypography.caption()),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        _planetCard(
-          '☿',
-          'Sao Thủy · Bạch Dương',
-          'Nhà 5',
-          'Tư duy nhanh nhạy, diễn đạt chân thành và giàu năng lượng sáng tạo tự nhiên.',
-          LunaraColors.accentCyan,
-        ),
-        const SizedBox(height: 10),
-        _planetCard(
-          '♀',
-          'Sao Kim · Song Ngư',
-          'Nhà 4',
-          'Yêu sâu sắc, luôn tìm kiếm sự dịu dàng và an toàn thầm kín trong không gian tình cảm.',
-          LunaraColors.accentRose,
-        ),
-        const SizedBox(height: 10),
-        _planetCard(
-          '♂',
-          'Sao Hỏa · Bọ Cạp',
-          'Nhà 1',
-          'Ý chí bền bỉ, tập trung cao độ khi dốc lòng theo đuổi mục tiêu bạn thực sự tin tưởng.',
-          LunaraColors.accentGold,
-        ),
-        const SizedBox(height: 16),
-
-        LiquidGlassPillButton(
-          label: 'Xuất PDF lá số đầy đủ (VIP)',
-          leadingIcon: Icons.picture_as_pdf_rounded,
-          onPressed: () => context.router.push(const PremiumRoute()),
-        ),
-        const LunaraDisclaimer(),
-      ],
-    );
-  }
-
-  Widget _statBox(String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: Colors.white.withValues(alpha: 0.06),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: LunaraTypography.caption(fontSize: 10.5)),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: LunaraTypography.label(
-                fontSize: 12.5,
-                color: LunaraColors.accentGold,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _aspectBar(String title, int pct, String desc, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(title, style: LunaraTypography.label(fontWeight: FontWeight.w600)),
-            Text(
-              '$pct%',
-              style: LunaraTypography.label(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: pct / 100.0,
-            minHeight: 6,
-            backgroundColor: Colors.white.withValues(alpha: 0.10),
-            valueColor: AlwaysStoppedAnimation(color),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(desc, style: LunaraTypography.caption(fontSize: 12)),
-      ],
-    );
-  }
-
-  Widget _legendDot(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-        const SizedBox(width: 4),
-        Text(label, style: LunaraTypography.caption(fontSize: 10.5)),
-      ],
-    );
-  }
-
-  Widget _bigThreeCard(String label, String sign, String role) {
-    return Expanded(
-      child: LiquidGlassCard(
-        borderRadius: 18,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        child: Column(
-          children: [
-            Text(label, style: LunaraTypography.caption(fontSize: 11)),
-            const SizedBox(height: 4),
-            Text(
-              sign,
-              textAlign: TextAlign.center,
-              style: LunaraTypography.label(
-                fontSize: 12.5,
-                color: LunaraColors.accentGold,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(role, style: LunaraTypography.caption(fontSize: 10)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _planetCard(
-    String glyph,
-    String title,
-    String house,
-    String desc,
-    Color accent,
-  ) {
-    return LiquidGlassCard(
-      borderRadius: 20,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.withValues(alpha: 0.16),
-              border: Border.all(color: accent.withValues(alpha: 0.4)),
-            ),
-            child: Center(
-              child: Text(glyph, style: TextStyle(fontSize: 20, color: accent)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      title,
-                      style: LunaraTypography.label(fontWeight: FontWeight.w600),
-                    ),
-                    LunaraBadge(text: house, color: accent),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(desc, style: LunaraTypography.caption(fontSize: 12.5)),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

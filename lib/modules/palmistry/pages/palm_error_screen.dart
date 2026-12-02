@@ -84,7 +84,7 @@ class PalmErrorScreen extends StatelessWidget {
                   primary: false,
                   leadingIcon: Icons.photo_library_outlined,
                   onPressed: () => context.router.replace(
-                    PalmAnalyzingRoute(handSide: handSide),
+                    PalmCameraRoute(handSide: handSide),
                   ),
                 ),
                 const SizedBox(height: 12),

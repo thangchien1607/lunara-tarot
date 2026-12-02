@@ -6,7 +6,8 @@ import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_painters.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
+import '../tarot_navigation.dart';
 
 /// 19 · Tarot · Kiểu trải bài · Lunara
 @RoutePage()
@@ -62,20 +63,22 @@ class TarotSpreadsPage extends StatelessWidget {
                   goldAccent: true,
                   borderRadius: 28,
                   padding: const EdgeInsets.all(20),
-                  onTap: () => context.router.push(
-                    TarotResultRoute(cardIndex: 17, spreadTitle: 'Lá bài hôm nay'),
-                  ),
+                  onTap: () => openDailyTarot(context),
                   child: Row(
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const LunaraBadge(text: '1 lá · Cố định trong ngày'),
+                            const LunaraBadge(
+                              text: '1 lá · Cố định trong ngày',
+                            ),
                             const SizedBox(height: 10),
                             Text(
                               'Lá bài hằng ngày',
-                              style: LunaraTypography.displaySmall(fontSize: 24),
+                              style: LunaraTypography.displaySmall(
+                                fontSize: 24,
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -87,12 +90,7 @@ class TarotSpreadsPage extends StatelessWidget {
                               label: 'Rút ngay',
                               height: 40,
                               fullWidth: false,
-                              onPressed: () => context.router.push(
-                                TarotResultRoute(
-                                  cardIndex: 17,
-                                  spreadTitle: 'Lá bài hôm nay',
-                                ),
-                              ),
+                              onPressed: () => openDailyTarot(context),
                             ),
                           ],
                         ),
@@ -113,14 +111,14 @@ class TarotSpreadsPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Các kiểu trải bài · 6 phương thức',
+                      'Các kiểu trải bài',
                       style: LunaraTypography.displaySmall(fontSize: 20),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
 
-                ...LunaraMockData.tarotSpreads.map(
+                ...LunaraCatalog.tarotSpreads.map(
                   (spread) => Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: LiquidGlassCard(
@@ -141,7 +139,11 @@ class TarotSpreadsPage extends StatelessWidget {
                                 color: spread.accent.withValues(alpha: 0.40),
                               ),
                             ),
-                            child: Icon(spread.icon, color: spread.accent, size: 22),
+                            child: Icon(
+                              spread.icon,
+                              color: spread.accent,
+                              size: 22,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -160,7 +162,9 @@ class TarotSpreadsPage extends StatelessWidget {
                                         spread.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: LunaraTypography.title(fontSize: 15.5),
+                                        style: LunaraTypography.title(
+                                          fontSize: 15.5,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -168,7 +172,9 @@ class TarotSpreadsPage extends StatelessWidget {
                                 const SizedBox(height: 5),
                                 Text(
                                   spread.subtitle,
-                                  style: LunaraTypography.caption(fontSize: 12.5),
+                                  style: LunaraTypography.caption(
+                                    fontSize: 12.5,
+                                  ),
                                 ),
                               ],
                             ),

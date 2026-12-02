@@ -14,10 +14,30 @@ class ProfileInterestsScreen extends StatelessWidget {
   const ProfileInterestsScreen({super.key});
 
   static const _interestItems = [
-    ('Tình yêu', 'Cảm xúc & gắn kết', Icons.favorite_rounded, LunaraColors.accentRose),
-    ('Sự nghiệp', 'Định hướng & bứt phá', Icons.auto_awesome_rounded, LunaraColors.accentCyan),
-    ('Tiền bạc', 'Tài chính & thịnh vượng', Icons.toll_rounded, LunaraColors.accentGold),
-    ('Sức khỏe', 'Thân - Tâm - Trí an yên', Icons.spa_rounded, LunaraColors.accentMint),
+    (
+      'Tình yêu',
+      'Cảm xúc & gắn kết',
+      Icons.favorite_rounded,
+      LunaraColors.accentRose,
+    ),
+    (
+      'Sự nghiệp',
+      'Định hướng & bứt phá',
+      Icons.auto_awesome_rounded,
+      LunaraColors.accentCyan,
+    ),
+    (
+      'Tiền bạc',
+      'Tài chính & thịnh vượng',
+      Icons.toll_rounded,
+      LunaraColors.accentGold,
+    ),
+    (
+      'Sức khỏe',
+      'Thân - Tâm - Trí an yên',
+      Icons.spa_rounded,
+      LunaraColors.accentMint,
+    ),
   ];
 
   @override
@@ -52,7 +72,7 @@ class ProfileInterestsScreen extends StatelessWidget {
                     TextButton(
                       onPressed: () {
                         cubit.completeOnboarding();
-                        context.router.replace(const MainRoute());
+                        context.router.replaceAll([const MainRoute()]);
                       },
                       child: Text(
                         'Bỏ qua',
@@ -128,7 +148,8 @@ class ProfileInterestsScreen extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Container(
                                       width: 36,
@@ -137,12 +158,17 @@ class ProfileInterestsScreen extends StatelessWidget {
                                         shape: BoxShape.circle,
                                         color: accent.withValues(alpha: 0.18),
                                       ),
-                                      child: Icon(icon, color: accent, size: 19),
+                                      child: Icon(
+                                        icon,
+                                        color: accent,
+                                        size: 19,
+                                      ),
                                     ),
                                     Icon(
                                       selected
                                           ? Icons.check_circle_rounded
-                                          : Icons.radio_button_unchecked_rounded,
+                                          : Icons
+                                                .radio_button_unchecked_rounded,
                                       size: 20,
                                       color: selected
                                           ? accent
@@ -165,7 +191,9 @@ class ProfileInterestsScreen extends StatelessWidget {
                                       subtitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: LunaraTypography.caption(fontSize: 11),
+                                      style: LunaraTypography.caption(
+                                        fontSize: 11,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -201,7 +229,9 @@ class ProfileInterestsScreen extends StatelessWidget {
                                 final active = user.energyGender == g;
                                 return Expanded(
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
                                     child: LiquidGlassChip(
                                       label: g,
                                       selected: active,
@@ -227,7 +257,9 @@ class ProfileInterestsScreen extends StatelessWidget {
                               height: 42,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: LunaraColors.accentGold.withValues(alpha: 0.16),
+                                color: LunaraColors.accentGold.withValues(
+                                  alpha: 0.16,
+                                ),
                               ),
                               child: const Icon(
                                 Icons.notifications_active_rounded,
@@ -261,7 +293,9 @@ class ProfileInterestsScreen extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     'Nhận 1 thông điệp Tarot hoặc cung hoàng đạo dịu dàng mỗi sáng (tối đa 1 lần/ngày).',
-                                    style: LunaraTypography.caption(fontSize: 11.5),
+                                    style: LunaraTypography.caption(
+                                      fontSize: 11.5,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -281,7 +315,7 @@ class ProfileInterestsScreen extends StatelessWidget {
                         trailingIcon: Icons.auto_awesome_rounded,
                         onPressed: () {
                           cubit.completeOnboarding();
-                          context.router.replace(const MainRoute());
+                          context.router.replaceAll([const MainRoute()]);
                         },
                       ),
                       const SizedBox(height: 12),

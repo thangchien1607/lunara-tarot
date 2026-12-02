@@ -5,7 +5,7 @@ import '../../../core/app/app_router.dart';
 import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
 
 /// 26 · Cung & Sao · Tìm hiểu cung · Lunara
 @RoutePage()
@@ -15,7 +15,7 @@ class ZodiacDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final z = LunaraMockData.zodiacById(zodiacId);
+    final z = LunaraCatalog.zodiacById(zodiacId);
     final elemColor = LunaraColors.elementColor(z.element);
 
     return Scaffold(
@@ -44,11 +44,16 @@ class ZodiacDetailScreen extends StatelessWidget {
                         borderColor: elemColor.withValues(alpha: 0.5),
                         child: Column(
                           children: [
-                            Text(z.symbol, style: const TextStyle(fontSize: 52)),
+                            Text(
+                              z.symbol,
+                              style: const TextStyle(fontSize: 52),
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               z.nameVi,
-                              style: LunaraTypography.displayLarge(fontSize: 34),
+                              style: LunaraTypography.displayLarge(
+                                fontSize: 34,
+                              ),
                             ),
                             Text(
                               '${z.nameEn} • ${z.dateRange}',
@@ -95,7 +100,9 @@ class ZodiacDetailScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Nguồn gốc & Thần thoại',
-                              style: LunaraTypography.displaySmall(fontSize: 21),
+                              style: LunaraTypography.displaySmall(
+                                fontSize: 21,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -119,7 +126,9 @@ class ZodiacDetailScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Tính cách nổi bật',
-                              style: LunaraTypography.displaySmall(fontSize: 21),
+                              style: LunaraTypography.displaySmall(
+                                fontSize: 21,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             Wrap(
@@ -144,7 +153,10 @@ class ZodiacDetailScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(z.strengths, style: LunaraTypography.body(fontSize: 13.5)),
+                            Text(
+                              z.strengths,
+                              style: LunaraTypography.body(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               'Cần lưu ý',
@@ -154,7 +166,10 @@ class ZodiacDetailScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(z.cautions, style: LunaraTypography.body(fontSize: 13.5)),
+                            Text(
+                              z.cautions,
+                              style: LunaraTypography.body(fontSize: 13.5),
+                            ),
                           ],
                         ),
                       ),
@@ -164,8 +179,9 @@ class ZodiacDetailScreen extends StatelessWidget {
                       LiquidGlassCard(
                         borderRadius: 24,
                         padding: const EdgeInsets.all(18),
-                        onTap: () =>
-                            context.router.push(const ZodiacCompatibilityRoute()),
+                        onTap: () => context.router.push(
+                          const ZodiacCompatibilityRoute(),
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -187,13 +203,37 @@ class ZodiacDetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             Row(
-                              children: [
-                                _matchPill('♋ Cự Giải', '92% Ăn ý'),
-                                const SizedBox(width: 8),
-                                _matchPill('♏ Bọ Cạp', '88% Sâu sắc'),
-                                const SizedBox(width: 8),
-                                _matchPill('♉ Kim Ngưu', '84% Bền chặt'),
-                              ],
+                              children:
+                                  LunaraCatalog.zodiacSigns
+                                      .where((other) => other.id != z.id)
+                                      .map((other) {
+                                        final same = other.element == z.element;
+                                        final idxA = LunaraCatalog.zodiacSigns
+                                            .indexOf(z);
+                                        final idxB = LunaraCatalog.zodiacSigns
+                                            .indexOf(other);
+                                        final score = same
+                                            ? 88
+                                            : 79 + ((idxA + idxB) % 14);
+                                        return (
+                                          other,
+                                          score,
+                                          same ? 'Đồng điệu' : 'Bổ trợ',
+                                        );
+                                      })
+                                      .toList()
+                                      .take(3)
+                                      .expand(
+                                        (item) => [
+                                          _matchPill(
+                                            '${item.$1.symbol} ${item.$1.nameVi}',
+                                            '${item.$2}% ${item.$3}',
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                      )
+                                      .toList()
+                                    ..removeLast(),
                             ),
                           ],
                         ),

@@ -111,11 +111,16 @@ class _SplashScreenState extends State<SplashScreen>
                       color: LunaraColors.accentGold.withValues(alpha: 0.45),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'như một nghi thức nhỏ mỗi ngày',
-                      style: LunaraTypography.serifItalic(
-                        fontSize: 13.5,
-                        color: LunaraColors.accentGold.withValues(alpha: 0.85),
+                    Flexible(
+                      child: Text(
+                        'như một nghi thức nhỏ mỗi ngày',
+                        textAlign: TextAlign.center,
+                        style: LunaraTypography.serifItalic(
+                          fontSize: 13.5,
+                          color: LunaraColors.accentGold.withValues(
+                            alpha: 0.85,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -143,7 +148,9 @@ class _SplashScreenState extends State<SplashScreen>
                         color: const Color(0xFFFDF4D8),
                         boxShadow: [
                           BoxShadow(
-                            color: LunaraColors.accentGold.withValues(alpha: 0.85),
+                            color: LunaraColors.accentGold.withValues(
+                              alpha: 0.85,
+                            ),
                             blurRadius: 12,
                           ),
                         ],

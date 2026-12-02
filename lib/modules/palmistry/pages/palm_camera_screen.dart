@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/app/app_router.dart';
 import '../../../shared/lunara/lunara_colors.dart';
@@ -18,7 +19,37 @@ class PalmCameraScreen extends StatefulWidget {
 }
 
 class _PalmCameraScreenState extends State<PalmCameraScreen> {
+  final ImagePicker _picker = ImagePicker();
   bool _flashOn = false;
+  bool _picking = false;
+
+  Future<void> _capture(ImageSource source) async {
+    if (_picking) return;
+    setState(() => _picking = true);
+    try {
+      final file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (!mounted) return;
+      if (file == null || file.path.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Vui lòng chọn hoặc chụp ảnh lòng bàn tay.')),
+        );
+        return;
+      }
+      context.router.push(
+        PalmAnalyzingRoute(handSide: widget.handSide, imagePath: file.path),
+      );
+    } catch (_) {
+      if (mounted) {
+        context.router.push(PalmErrorRoute(handSide: widget.handSide));
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +61,8 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
           child: Column(
             children: [
               LunaraAppBar(
-                title: '${widget.handSide} · Đã nhận diện',
-                subtitle: 'KHỚP 99.2%',
+                title: '${widget.handSide} · Sẵn sàng',
+                subtitle: 'CHỤP RÕ LÒNG BÀN TAY',
                 trailing: IconButton(
                   onPressed: () => setState(() => _flashOn = !_flashOn),
                   icon: Icon(
@@ -42,18 +73,14 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
                   ),
                 ),
               ),
-
-              // Live status pill
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: LunaraBadge(
-                  text: '✨ Giữ yên · Ánh sáng tốt — Sẵn sàng chụp',
+                  text: '✨ Giữ yên · Ánh sáng đều — Sẵn sàng chụp',
                   color: LunaraColors.accentMint,
                 ),
               ),
               const SizedBox(height: 14),
-
-              // Camera Viewfinder Frame
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -64,11 +91,7 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        // Subtle corner viewfinder ticks
-                        const PalmOverlayWidget(
-                          size: 250,
-                          scanProgress: 0.45,
-                        ),
+                        const PalmOverlayWidget(size: 250, scanProgress: 0.45),
                         Positioned(
                           bottom: 8,
                           child: Row(
@@ -88,8 +111,6 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-
-              // Camera Controls
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28),
                 child: Row(
@@ -98,25 +119,17 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
                     _sideAction(
                       icon: Icons.photo_library_outlined,
                       label: 'Thư viện',
-                      onTap: () => context.router.push(
-                        PalmAnalyzingRoute(handSide: widget.handSide),
-                      ),
+                      onTap: () => _capture(ImageSource.gallery),
                     ),
-                    // Shutter button
                     GestureDetector(
-                      onTap: () => context.router.push(
-                        PalmAnalyzingRoute(handSide: widget.handSide),
-                      ),
+                      onTap: () => _capture(ImageSource.camera),
                       child: Container(
                         width: 78,
                         height: 78,
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: LunaraColors.accentGold,
-                            width: 2.5,
-                          ),
+                          border: Border.all(color: LunaraColors.accentGold, width: 2.5),
                           boxShadow: [
                             BoxShadow(
                               color: LunaraColors.accentGold.withValues(alpha: 0.35),
@@ -142,10 +155,9 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
                         ),
                       ),
                     ),
-                    // Help / simulate low-light error (Screen 17)
                     _sideAction(
                       icon: Icons.wb_sunny_outlined,
-                      label: 'Lỗi ánh sáng',
+                      label: 'Trợ giúp',
                       onTap: () => context.router.push(
                         PalmErrorRoute(handSide: widget.handSide),
                       ),
@@ -155,7 +167,7 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Hình ảnh được bảo mật & mã hóa cục bộ',
+                'Hình ảnh được xử lý an toàn & không lưu tự động khi bật xóa',
                 style: LunaraTypography.caption(),
               ),
               const SizedBox(height: 12),
@@ -175,9 +187,7 @@ class _PalmCameraScreenState extends State<PalmCameraScreen> {
             ? LunaraColors.accentMint.withValues(alpha: 0.22)
             : Colors.white.withValues(alpha: 0.06),
         border: Border.all(
-          color: active
-              ? LunaraColors.accentMint
-              : Colors.white.withValues(alpha: 0.14),
+          color: active ? LunaraColors.accentMint : Colors.white.withValues(alpha: 0.14),
         ),
       ),
       child: Text(

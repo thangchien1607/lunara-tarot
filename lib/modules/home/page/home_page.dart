@@ -8,7 +8,9 @@ import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_painters.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../astrology/daily_horoscope_text.dart';
+import '../../tarot/tarot_navigation.dart';
+import '../../lunara_data/lunara_catalog.dart';
 import '../../lunara_data/lunara_user_cubit.dart';
 
 /// 07 · Hôm nay (Full) & 08 · Hôm nay (Fallback)
@@ -19,7 +21,8 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<LunaraUserCubit>().state;
-    final zodiac = LunaraMockData.zodiacById(user.zodiacId);
+    final zodiac = LunaraCatalog.zodiacById(user.zodiacId);
+    final today = context.read<LunaraUserCubit>().today();
     final glassQuality = context.watch<GlassQualityCubit>().state;
     final isFallback = glassQuality == GlassQuality.fallback;
 
@@ -43,7 +46,9 @@ class HomePage extends StatelessWidget {
                           horizontal: 14,
                           vertical: 10,
                         ),
-                        borderColor: LunaraColors.accentCyan.withValues(alpha: 0.5),
+                        borderColor: LunaraColors.accentCyan.withValues(
+                          alpha: 0.5,
+                        ),
                         child: Row(
                           children: [
                             const Icon(
@@ -85,12 +90,18 @@ class HomePage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Chào buổi tối, ${user.name}',
-                                style: LunaraTypography.displayMedium(fontSize: 28),
+                                user.name.isEmpty
+                                    ? 'Chào bạn'
+                                    : 'Chào bạn, ${user.name}',
+                                style: LunaraTypography.displayMedium(
+                                  fontSize: 28,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Thứ Năm, 19/11  ·  ${zodiac.nameVi} ${zodiac.symbol}',
+                                user.zodiacId.isEmpty
+                                    ? today
+                                    : '$today · ${zodiac.nameVi} ${zodiac.symbol}',
                                 style: LunaraTypography.caption(
                                   fontSize: 13,
                                   color: LunaraColors.accentGold,
@@ -101,8 +112,9 @@ class HomePage extends StatelessWidget {
                         ),
                         // Quick Full/Fallback preview pill (lets user inspect Screen 07 vs 08)
                         GestureDetector(
-                          onTap: () =>
-                              context.read<GlassQualityCubit>().toggleFallback(),
+                          onTap: () => context
+                              .read<GlassQualityCubit>()
+                              .toggleFallback(),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -138,12 +150,18 @@ class HomePage extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                               gradient: LinearGradient(
                                 colors: [
-                                  LunaraColors.accentViolet.withValues(alpha: 0.32),
-                                  LunaraColors.accentGold.withValues(alpha: 0.18),
+                                  LunaraColors.accentViolet.withValues(
+                                    alpha: 0.32,
+                                  ),
+                                  LunaraColors.accentGold.withValues(
+                                    alpha: 0.18,
+                                  ),
                                 ],
                               ),
                               border: Border.all(
-                                color: LunaraColors.accentViolet.withValues(alpha: 0.5),
+                                color: LunaraColors.accentViolet.withValues(
+                                  alpha: 0.5,
+                                ),
                               ),
                             ),
                             child: Row(
@@ -174,9 +192,7 @@ class HomePage extends StatelessWidget {
                       goldAccent: true,
                       borderRadius: 28,
                       padding: const EdgeInsets.all(20),
-                      onTap: () => context.router.push(
-                        TarotResultRoute(cardIndex: 17, spreadTitle: 'Lá bài hôm nay'),
-                      ),
+                      onTap: () => openDailyTarot(context),
                       child: Row(
                         children: [
                           Expanded(
@@ -187,7 +203,9 @@ class HomePage extends StatelessWidget {
                                 const SizedBox(height: 12),
                                 Text(
                                   'Lá bài hôm nay',
-                                  style: LunaraTypography.displaySmall(fontSize: 24),
+                                  style: LunaraTypography.displaySmall(
+                                    fontSize: 24,
+                                  ),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
@@ -200,12 +218,7 @@ class HomePage extends StatelessWidget {
                                   height: 42,
                                   fullWidth: false,
                                   trailingIcon: Icons.auto_awesome_rounded,
-                                  onPressed: () => context.router.push(
-                                    TarotResultRoute(
-                                      cardIndex: 17,
-                                      spreadTitle: 'Lá bài hôm nay',
-                                    ),
-                                  ),
+                                  onPressed: () => openDailyTarot(context),
                                 ),
                               ],
                             ),
@@ -237,9 +250,13 @@ class HomePage extends StatelessWidget {
                                 height: 42,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: LunaraColors.accentViolet.withValues(alpha: 0.2),
+                                  color: LunaraColors.accentViolet.withValues(
+                                    alpha: 0.2,
+                                  ),
                                   border: Border.all(
-                                    color: LunaraColors.accentViolet.withValues(alpha: 0.45),
+                                    color: LunaraColors.accentViolet.withValues(
+                                      alpha: 0.45,
+                                    ),
                                   ),
                                 ),
                                 child: Center(
@@ -255,11 +272,15 @@ class HomePage extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Cung ${zodiac.nameVi}',
-                                      style: LunaraTypography.title(fontSize: 16),
+                                      user.zodiacId.isEmpty
+                                          ? 'Chọn cung hoàng đạo'
+                                          : 'Cung ${zodiac.nameVi}',
+                                      style: LunaraTypography.title(
+                                        fontSize: 16,
+                                      ),
                                     ),
                                     Text(
-                                      'Năng lượng hôm nay · Trực giác 94%',
+                                      'Tử vi hằng ngày',
                                       style: LunaraTypography.caption(
                                         color: LunaraColors.accentViolet,
                                       ),
@@ -275,22 +296,9 @@ class HomePage extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            '“${zodiac.dailyMessage}”',
-                            style: LunaraTypography.body(
-                              fontSize: 13.5,
-                              color: LunaraColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              _miniStat('Số may mắn', zodiac.luckyNumber),
-                              const SizedBox(width: 8),
-                              _miniStat('Màu sắc', zodiac.luckyColor.split('&').first.trim()),
-                              const SizedBox(width: 8),
-                              _miniStat('Giờ hoàng đạo', zodiac.luckyHour),
-                            ],
+                          DailyHoroscopeText(
+                            sign: user.zodiacId,
+                            timeZone: user.timeZone,
                           ),
                         ],
                       ),
@@ -310,7 +318,8 @@ class HomePage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: const [
                                     Icon(
                                       Icons.back_hand_rounded,
@@ -332,7 +341,9 @@ class HomePage extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Quét AI 4 đường chính',
-                                  style: LunaraTypography.caption(fontSize: 11.5),
+                                  style: LunaraTypography.caption(
+                                    fontSize: 11.5,
+                                  ),
                                 ),
                               ],
                             ),
@@ -349,7 +360,8 @@ class HomePage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: const [
                                     Icon(
                                       Icons.nightlight_round,
@@ -371,7 +383,9 @@ class HomePage extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Trăng khuyết · 68%',
-                                  style: LunaraTypography.caption(fontSize: 11.5),
+                                  style: LunaraTypography.caption(
+                                    fontSize: 11.5,
+                                  ),
                                 ),
                               ],
                             ),
@@ -417,14 +431,14 @@ class HomePage extends StatelessWidget {
                       cta: 'Độ hợp 88% (Rất cao)',
                       accent: LunaraColors.accentCyan,
                       icon: Icons.join_inner_rounded,
-                      onTap: () => context.router.push(
-                        const ZodiacCompatibilityRoute(),
-                      ),
+                      onTap: () =>
+                          context.router.push(const ZodiacCompatibilityRoute()),
                     ),
                     const SizedBox(height: 10),
                     _suggestionRowCard(
                       tag: 'Chiêm tinh',
-                      title: 'Bản đồ sao cá nhân: Góc chiếu Mặt Trời & Mặt Trăng',
+                      title:
+                          'Bản đồ sao cá nhân: Góc chiếu Mặt Trời & Mặt Trăng',
                       cta: 'Xem lá số sinh',
                       accent: LunaraColors.accentGold,
                       icon: Icons.hub_rounded,
@@ -435,36 +449,6 @@ class HomePage extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _miniStat(String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: Colors.white.withValues(alpha: 0.05),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: LunaraTypography.caption(fontSize: 10.5)),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: LunaraTypography.label(
-                fontSize: 12.5,
-                color: LunaraColors.accentGold,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -509,10 +493,7 @@ class HomePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  title,
-                  style: LunaraTypography.label(fontSize: 13.5),
-                ),
+                Text(title, style: LunaraTypography.label(fontSize: 13.5)),
                 const SizedBox(height: 4),
                 Text(
                   '$cta  →',

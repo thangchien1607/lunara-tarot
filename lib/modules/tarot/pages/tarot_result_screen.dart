@@ -6,18 +6,25 @@ import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_painters.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
+import '../../lunara_data/lunara_user_state.dart';
 
 /// 22 · Tarot · Kết quả · Lunara
 @RoutePage()
 class TarotResultScreen extends StatefulWidget {
   final int cardIndex;
   final String spreadTitle;
+  final List<int>? cardIndices;
+  final List<String>? slotLabels;
+  final TarotReadingRecord? reading;
 
   const TarotResultScreen({
     super.key,
     this.cardIndex = 17,
     this.spreadTitle = 'Lá bài hôm nay',
+    this.cardIndices,
+    this.slotLabels,
+    this.reading,
   });
 
   @override
@@ -25,13 +32,25 @@ class TarotResultScreen extends StatefulWidget {
 }
 
 class _TarotResultScreenState extends State<TarotResultScreen> {
-  bool _saved = false;
-  bool _listening = false;
+  int _activeSlot = 0;
 
   @override
   Widget build(BuildContext context) {
-    final card = LunaraMockData.all78TarotCards[
-        widget.cardIndex.clamp(0, LunaraMockData.all78TarotCards.length - 1)];
+    final indices =
+        widget.reading?.cardIndices ??
+        ((widget.cardIndices != null && widget.cardIndices!.isNotEmpty)
+            ? widget.cardIndices!
+            : [widget.cardIndex]);
+    final safeSlot = _activeSlot.clamp(0, indices.length - 1);
+    final selectedIdx = indices[safeSlot].clamp(
+      0,
+      LunaraCatalog.all78TarotCards.length - 1,
+    );
+    final reading = widget.reading;
+    final card = reading == null
+        ? LunaraCatalog.all78TarotCards[selectedIdx]
+        : LunaraCatalog.tarotById(reading.cardIds[safeSlot])!;
+    final labels = reading?.slotLabels ?? widget.slotLabels;
 
     return Scaffold(
       backgroundColor: LunaraColors.bgVoid,
@@ -41,15 +60,37 @@ class _TarotResultScreenState extends State<TarotResultScreen> {
           child: Column(
             children: [
               LunaraAppBar(
-                title: widget.spreadTitle,
-                subtitle: 'Lá xuôi (Upright)',
+                title: reading?.spreadTitle ?? widget.spreadTitle,
+                subtitle: reading?.localDate ?? 'Lá xuôi (Upright)',
               ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
                   child: Column(
                     children: [
-                      // Glowing Tarot Card Centerpiece
+                      if (indices.length > 1) ...[
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: indices.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, i) {
+                              final label =
+                                  (labels != null && i < labels.length)
+                                  ? labels[i]
+                                  : 'Lá ${i + 1}';
+                              return LiquidGlassChip(
+                                label: label,
+                                selected: i == safeSlot,
+                                onTap: () => setState(() => _activeSlot = i),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       TarotCardVisual(
                         numeral: card.numeral,
                         titleEn: card.nameEn,
@@ -78,8 +119,6 @@ class _TarotResultScreenState extends State<TarotResultScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-
-                      // Keyword chips
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -95,8 +134,6 @@ class _TarotResultScreenState extends State<TarotResultScreen> {
                             .toList(),
                       ),
                       const SizedBox(height: 18),
-
-                      // Message Card
                       LiquidGlassCard(
                         borderRadius: 26,
                         padding: const EdgeInsets.all(20),
@@ -135,65 +172,24 @@ class _TarotResultScreenState extends State<TarotResultScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-
-                      // Action row: Nghe · Hỏi AI thêm · Lưu
-                      Row(
-                        children: [
-                          Expanded(
-                            child: LiquidGlassPillButton(
-                              label: _listening ? 'Đang đọc' : 'Nghe',
-                              primary: false,
-                              height: 46,
-                              leadingIcon: _listening
-                                  ? Icons.graphic_eq_rounded
-                                  : Icons.volume_up_rounded,
-                              onPressed: () =>
-                                  setState(() => _listening = !_listening),
-                            ),
+                      if (reading != null) ...[
+                        if (reading.question.isNotEmpty)
+                          Text(
+                            reading.question,
+                            style: LunaraTypography.body(),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 2,
-                            child: LiquidGlassPillButton(
-                              label: 'Hỏi AI thêm',
-                              height: 46,
-                              leadingIcon: Icons.auto_awesome_rounded,
-                              onPressed: () => context.router.push(
-                                ChatAiRoute(
-                                  initialTopic:
-                                      'Lá ${card.nameEn} (${card.nameVi}) hôm nay muốn nhắn nhủ điều gì cho mình?',
-                                ),
-                              ),
-                            ),
+                        const SizedBox(height: 8),
+                        const LunaraBadge(text: 'Đã lưu vào lịch sử'),
+                      ],
+                      const SizedBox(height: 12),
+                      LiquidGlassPillButton(
+                        label: 'Hỏi AI thêm',
+                        leadingIcon: Icons.auto_awesome_rounded,
+                        onPressed: () => context.router.push(
+                          ChatAiRoute(
+                            initialTopic: 'Lá ${card.nameEn} (${card.nameVi})',
                           ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () => setState(() => _saved = !_saved),
-                            child: Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _saved
-                                    ? LunaraColors.accentGold.withValues(alpha: 0.22)
-                                    : Colors.white.withValues(alpha: 0.08),
-                                border: Border.all(
-                                  color: _saved
-                                      ? LunaraColors.accentGold
-                                      : Colors.white.withValues(alpha: 0.16),
-                                ),
-                              ),
-                              child: Icon(
-                                _saved
-                                    ? Icons.bookmark_rounded
-                                    : Icons.bookmark_border_rounded,
-                                color: _saved
-                                    ? LunaraColors.accentGold
-                                    : LunaraColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                       const LunaraDisclaimer(),
                     ],

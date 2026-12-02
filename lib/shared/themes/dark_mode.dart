@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../lunara/lunara_colors.dart';
 
@@ -19,7 +18,8 @@ ThemeData darkMode = ThemeData(
     onError: Colors.white,
     outline: LunaraColors.glassBorder,
   ),
-  textTheme: GoogleFonts.beVietnamProTextTheme(ThemeData.dark().textTheme).apply(
+  textTheme: ThemeData.dark().textTheme.apply(
+    fontFamily: 'Roboto',
     bodyColor: LunaraColors.textPrimary,
     displayColor: LunaraColors.textPrimary,
   ),

@@ -5,7 +5,7 @@ import '../../../core/app/app_router.dart';
 import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_mock_data.dart';
+import '../../lunara_data/lunara_catalog.dart';
 
 /// 20 · Tarot · Câu hỏi · Lunara
 @RoutePage()
@@ -18,9 +18,7 @@ class TarotQuestionScreen extends StatefulWidget {
 }
 
 class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
-  final TextEditingController _ctrl = TextEditingController(
-    text: 'Mối quan hệ hiện tại của mình và người ấy đang hướng về đâu trong thời gian tới?',
-  );
+  final _ctrl = TextEditingController();
 
   static const _suggestions = [
     '💭 Người ấy đang cảm thấy thế nào về mình?',
@@ -37,9 +35,9 @@ class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final spread = LunaraMockData.tarotSpreads.firstWhere(
+    final spread = LunaraCatalog.tarotSpreads.firstWhere(
       (s) => s.id == widget.spreadId,
-      orElse: () => LunaraMockData.tarotSpreads[1],
+      orElse: () => LunaraCatalog.tarotSpreads[1],
     );
 
     return Scaffold(
@@ -124,7 +122,7 @@ class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'AI sẽ liên kết trải bài với câu hỏi này',
+                                  'Câu hỏi được lưu cùng trải bài',
                                   style: LunaraTypography.caption(
                                     color: LunaraColors.accentViolet,
                                   ),
@@ -170,7 +168,9 @@ class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
                                 Expanded(
                                   child: Text(
                                     q,
-                                    style: LunaraTypography.label(fontSize: 13.5),
+                                    style: LunaraTypography.label(
+                                      fontSize: 13.5,
+                                    ),
                                   ),
                                 ),
                                 const Icon(
@@ -188,9 +188,25 @@ class _TarotQuestionScreenState extends State<TarotQuestionScreen> {
                       LiquidGlassPillButton(
                         label: 'Bắt đầu trải bài',
                         trailingIcon: Icons.auto_awesome_rounded,
-                        onPressed: () => context.router.push(
-                          TarotPickCardsRoute(spreadId: spread.id),
-                        ),
+                        onPressed: () {
+                          final question = _ctrl.text.trim();
+                          if (spread.questionRequired && question.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Hãy nhập câu hỏi trước khi trải bài.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          context.router.push(
+                            TarotPickCardsRoute(
+                              spreadId: spread.id,
+                              question: question,
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: 10),
                       Center(

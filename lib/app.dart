@@ -1,125 +1,85 @@
-// app.dart
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:talker_flutter/talker_flutter.dart';
+import 'package:rx_shared_preferences/rx_shared_preferences.dart';
 
-import 'core/language/lang_cubit.dart';
-import 'core/language/generated/l10n.dart';
 import 'common/constants/constants.dart';
-import 'core/locators/locator.dart';
-import 'core/services/dialog/dialog_service.dart';
-import 'core/services/switch_theme/switch_theme_cubit.dart';
+import 'core/app/app_router.dart';
+import 'initializer.dart';
+import 'modules/astrology/horoscope_cubit.dart';
+import 'modules/lunara_data/lunara_api.dart';
+import 'modules/lunara_data/lunara_catalog.dart';
+import 'modules/lunara_data/lunara_user_cubit.dart';
 import 'shared/lunara/glass_quality_cubit.dart';
 import 'shared/themes/dark_mode.dart';
-import 'modules/lunara_data/lunara_user_cubit.dart';
-import 'initializer.dart';
 
-/**
- *  Ứng dụng chính:
- * - Khởi tạo responsive (ScreenUtil)
- * - Chờ DI sẵn sàng rồi build MaterialApp.router
- * - Tích hợp Talker, SmartDialog, Localizations, Theme/Locale
- */
-/// [App] root widget
-class App extends StatelessWidget {
-  const App({super.key});
+class App extends StatefulWidget {
+  final SharedPreferences? prefs;
+  const App({super.key, this.prefs});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  final _router = AppRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final storage = widget.prefs ?? Initializer.sharedPreferences;
     return ScreenUtilInit(
       designSize: const Size(390, 844),
       minTextAdapt: true,
       splitScreenMode: true,
-      builder: (context, _) {
-        return _buildWithProviders(child: _AppContent());
-      },
-    );
-  }
-}
-
-/// Bọc các Repository/Bloc providers ở một chỗ cho gọn
-Widget _buildWithProviders({required Widget child}) {
-  return MultiBlocProvider(
-    providers: [
-      BlocProvider(create: (_) => langCubit),
-      BlocProvider(create: (_) => splashCubit),
-      BlocProvider(create: (_) => themeCubit),
-      BlocProvider(create: (_) => authCubit),
-      BlocProvider(create: (_) => cameraCubit),
-      BlocProvider(create: (_) => GlassQualityCubit()),
-      BlocProvider(create: (_) => LunaraUserCubit()),
-    ],
-    child: child,
-  );
-}
-
-/// Phần App chính sau khi DI đã sẵn sàng
-class _AppContent extends StatelessWidget {
-  const _AppContent();
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => primaryFocus?.unfocus(), // Ẩn bàn phím khi chạm ngoài
-      child: BlocBuilder<LangCubit, Locale>(
-        builder: (context, locale) {
-          return BlocListener<SwitchThemeCubit, SwitchThemeState>(
-            listener: (context, state) {
-              // Update status bar khi theme thay đổi
-              Initializer.instance.updateStatusBarTheme(state.themeMode);
-            },
-            child: BlocBuilder<SwitchThemeCubit, SwitchThemeState>(
-              builder: (context, state) {
-                return MaterialApp.router(
-                  theme: darkMode,
-                  title: AppConstants.nameApp,
-                  darkTheme: darkMode,
-                  themeMode: ThemeMode.dark,
-                  debugShowCheckedModeBanner: false, // Tắt banner debug
-                  // 🌐 Localizations
-                  supportedLocales: S.delegate.supportedLocales,
-                  localizationsDelegates: const [
-                    S.delegate,
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
-                    GlobalCupertinoLocalizations.delegate,
-                  ],
-                  locale: locale,
-
-                  // 🧭 Router + Talker + AutoRoute observer
-                  routerConfig: router.config(
-                    navigatorObservers: () => [
-                      FlutterSmartDialog.observer,
-                      TalkerRouteObserver(talker),
-                      autoRouteObserver,
-                    ],
-                  ),
-
-                  // 🔔 SmartDialog + clamp text scale (thay vì tắt hẳn)
-                  builder: FlutterSmartDialog.init(
-                    toastBuilder: (msg) => AppToast(msg: msg),
-                    loadingBuilder: (msg) => AppLoading(msg: msg),
-                    builder: (context, child) {
-                      final mq = MediaQuery.of(context);
-                      final clamped = mq.textScaler.clamp(
-                        minScaleFactor: 0.85,
-                        maxScaleFactor: 1.30,
-                      );
-                      return MediaQuery(
-                        data: mq.copyWith(textScaler: clamped),
-                        child: child!,
-                      );
-                    },
-                  ),
-                );
-              },
+      builder: (context, _) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => GlassQualityCubit(prefs: storage)),
+          BlocProvider(create: (_) => LunaraUserCubit(prefs: storage)),
+          BlocProvider(
+            create: (_) =>
+                HoroscopeCubit(LunaraApi(), LunaraCatalog.horoscopes, storage),
+          ),
+        ],
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => primaryFocus?.unfocus(),
+          child: MaterialApp.router(
+            theme: darkMode,
+            darkTheme: darkMode,
+            themeMode: ThemeMode.dark,
+            title: AppConstants.nameApp,
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('vi'),
+            supportedLocales: const [Locale('vi'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            routerConfig: _router.config(
+              navigatorObservers: () => [AutoRouteObserver()],
             ),
-          );
-        },
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              final clamped = mq.textScaler.clamp(
+                minScaleFactor: 0.85,
+                maxScaleFactor: 1.30,
+              );
+              return MediaQuery(
+                data: mq.copyWith(textScaler: clamped),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

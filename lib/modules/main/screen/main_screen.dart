@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 import '../../../common/constants/constants.dart';
 import '../../../core/app/app_router.dart';
@@ -27,6 +26,7 @@ class MainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     return AutoTabsScaffold(
       extendBody: true,
       backgroundColor: LunaraColors.bgVoid,
@@ -37,14 +37,9 @@ class MainScreen extends StatelessWidget {
         AstrologyHubRoute(),
         ProfileRoute(),
       ],
-      bottomNavigationBuilder: (context, tabsRouter) {
-        return KeyboardVisibilityBuilder(
-          builder: (context, isKeyboardVisible) {
-            if (isKeyboardVisible) return const SizedBox.shrink();
-            return _LiquidGlassBottomNav(tabsRouter: tabsRouter);
-          },
-        );
-      },
+      bottomNavigationBuilder: (_, tabsRouter) => keyboardVisible
+          ? const SizedBox.shrink()
+          : _LiquidGlassBottomNav(tabsRouter: tabsRouter),
     );
   }
 }
