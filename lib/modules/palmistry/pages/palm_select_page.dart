@@ -37,7 +37,7 @@ class _PalmSelectPageState extends State<PalmSelectPage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const LunaraBadge(text: 'QUÉT AI · PALM 4.0'),
+                        const LunaraBadge(text: 'ĐỌC ẢNH BẰNG AI'),
                         const SizedBox(height: 8),
                         Text(
                           'Chỉ tay',
@@ -126,11 +126,7 @@ class _PalmSelectPageState extends State<PalmSelectPage> {
                 LiquidGlassPillButton(
                   label: 'Tiếp tục với $_selectedHand',
                   trailingIcon: Icons.arrow_forward_rounded,
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Xem chỉ tay chưa mở trong bản này.'),
-                    ),
-                  ),
+                  onPressed: () => context.router.push(PalmGuideRoute(handSide: _selectedHand)),
                 ),
                 const SizedBox(height: 12),
                 Center(

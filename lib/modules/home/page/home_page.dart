@@ -9,6 +9,7 @@ import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_painters.dart';
 import '../../../shared/lunara/lunara_typography.dart';
 import '../../astrology/daily_horoscope_text.dart';
+import '../../astrology/moon_phase.dart';
 import '../../tarot/tarot_navigation.dart';
 import '../../lunara_data/lunara_catalog.dart';
 import '../../lunara_data/lunara_user_cubit.dart';
@@ -22,6 +23,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<LunaraUserCubit>().state;
     final zodiac = LunaraCatalog.zodiacById(user.zodiacId);
+    final phase = moonPhase(DateTime.now());
     final today = context.read<LunaraUserCubit>().today();
     final glassQuality = context.watch<GlassQualityCubit>().state;
     final isFallback = glassQuality == GlassQuality.fallback;
@@ -355,7 +357,7 @@ class HomePage extends StatelessWidget {
                             borderRadius: 22,
                             padding: const EdgeInsets.all(16),
                             tintColor: LunaraColors.accentViolet,
-                            onTap: () => context.tabsRouter.setActiveIndex(3),
+                            onTap: () => showMoonPhase(context, DateTime.now()),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -382,7 +384,7 @@ class HomePage extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Trăng khuyết · 68%',
+                                  '${phase.name} · ≈ ${phase.illumination}%',
                                   style: LunaraTypography.caption(
                                     fontSize: 11.5,
                                   ),
@@ -428,7 +430,7 @@ class HomePage extends StatelessWidget {
                     _suggestionRowCard(
                       tag: 'Hợp Cung',
                       title: 'Xem độ hòa hợp chi tiết giữa Song Ngư × Cự Giải',
-                      cta: 'Độ hợp 88% (Rất cao)',
+                      cta: 'So sánh hai cung',
                       accent: LunaraColors.accentCyan,
                       icon: Icons.join_inner_rounded,
                       onTap: () =>
@@ -437,12 +439,11 @@ class HomePage extends StatelessWidget {
                     const SizedBox(height: 10),
                     _suggestionRowCard(
                       tag: 'Chiêm tinh',
-                      title:
-                          'Bản đồ sao cá nhân: Góc chiếu Mặt Trời & Mặt Trăng',
-                      cta: 'Xem lá số sinh',
+                      title: 'Khám phá cung ${zodiac.nameVi} của bạn',
+                      cta: 'Xem chi tiết cung',
                       accent: LunaraColors.accentGold,
                       icon: Icons.hub_rounded,
-                      onTap: () => context.tabsRouter.setActiveIndex(3),
+                      onTap: () => context.router.push(ZodiacDetailRoute(zodiacId: zodiac.id)),
                     ),
                   ],
                 ),

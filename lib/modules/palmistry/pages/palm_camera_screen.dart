@@ -1,229 +1,156 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/app/app_router.dart';
-import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_painters.dart';
-import '../../../shared/lunara/lunara_typography.dart';
 
-/// 14 · Chỉ tay · Camera · Lunara
 @RoutePage()
 class PalmCameraScreen extends StatefulWidget {
-  final String handSide;
   const PalmCameraScreen({super.key, this.handSide = 'Tay trái'});
+  final String handSide;
 
   @override
   State<PalmCameraScreen> createState() => _PalmCameraScreenState();
 }
 
 class _PalmCameraScreenState extends State<PalmCameraScreen> {
-  final ImagePicker _picker = ImagePicker();
-  bool _flashOn = false;
-  bool _picking = false;
+  final _picker = ImagePicker();
+  bool _busy = false;
+  String? _error;
 
-  Future<void> _capture(ImageSource source) async {
-    if (_picking) return;
-    setState(() => _picking = true);
+  @override
+  void initState() {
+    super.initState();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pick();
+      });
+    }
+  }
+
+  Future<void> _pick([ImageSource? source]) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      final file = await _picker.pickImage(
-        source: source,
-        maxWidth: 1600,
-        imageQuality: 85,
-      );
-      if (!mounted) return;
-      if (file == null || file.path.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Vui lòng chọn hoặc chụp ảnh lòng bàn tay.')),
+      XFile? file;
+      if (source == null) {
+        final lost = await _picker.retrieveLostData();
+        if (lost.exception != null) throw lost.exception!;
+        file = lost.files?.firstOrNull;
+      } else {
+        file = await _picker.pickImage(
+          source: source,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+          requestFullMetadata: false,
         );
-        return;
       }
-      context.router.push(
-        PalmAnalyzingRoute(handSide: widget.handSide, imagePath: file.path),
-      );
+      if (file == null || !mounted) return;
+      final png = await _prepareImage(file);
+      if (mounted) {
+        await context.router.push(
+          PalmAnalyzingRoute(handSide: widget.handSide, image: png),
+        );
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = error.code.contains('denied')
+              ? 'Quyền truy cập đã bị từ chối. Bạn có thể mở Cài đặt hoặc chọn nguồn ảnh khác.'
+              : 'Không mở được máy ảnh hoặc thư viện. Vui lòng thử lại.',
+        );
+      }
     } catch (_) {
       if (mounted) {
-        context.router.push(PalmErrorRoute(handSide: widget.handSide));
+        setState(
+          () => _error =
+              'Không đọc được ảnh này. Hãy chọn một ảnh rõ hơn hoặc chụp lại.',
+        );
       }
     } finally {
-      if (mounted) setState(() => _picking = false);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<Uint8List> _prepareImage(XFile file) async {
+    if (await file.length() > 12 * 1024 * 1024) throw const FormatException();
+    final buffer = await ui.ImmutableBuffer.fromUint8List(
+      await file.readAsBytes(),
+    );
+    final codec = await ui.instantiateImageCodecWithSize(
+      buffer,
+      getTargetSize: (width, height) {
+        if (width <= 1024 && height <= 1024) return const ui.TargetImageSize();
+        return width > height
+            ? const ui.TargetImageSize(width: 1024)
+            : const ui.TargetImageSize(height: 1024);
+      },
+    );
+    try {
+      final frame = await codec.getNextFrame();
+      try {
+        final png = await frame.image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        if (png == null || png.lengthInBytes > 4 * 1024 * 1024) {
+          throw const FormatException();
+        }
+        return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+      } finally {
+        frame.image.dispose();
+      }
+    } finally {
+      codec.dispose();
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: LunaraColors.bgVoid,
-      body: CosmicBackground(
-        mood: CosmicMood.palmistryWarm,
-        child: SafeArea(
-          child: Column(
-            children: [
-              LunaraAppBar(
-                title: '${widget.handSide} · Sẵn sàng',
-                subtitle: 'CHỤP RÕ LÒNG BÀN TAY',
-                trailing: IconButton(
-                  onPressed: () => setState(() => _flashOn = !_flashOn),
-                  icon: Icon(
-                    _flashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                    color: _flashOn
-                        ? LunaraColors.accentGold
-                        : LunaraColors.textSecondary,
+  Widget build(BuildContext context) => Scaffold(
+    body: CosmicBackground(
+      mood: CosmicMood.palmistryWarm,
+      child: SafeArea(
+        child: Column(
+          children: [
+            LunaraAppBar(title: 'Ảnh lòng bàn tay', subtitle: widget.handSide),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  const Center(child: PalmOverlayWidget(size: 210)),
+                  const SizedBox(height: 18),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Text(_error!),
+                    ),
+                  LiquidGlassPillButton(
+                    label: 'Chụp ảnh',
+                    leadingIcon: Icons.camera_alt_outlined,
+                    onPressed: _busy ? null : () => _pick(ImageSource.camera),
                   ),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: LunaraBadge(
-                  text: '✨ Giữ yên · Ánh sáng đều — Sẵn sàng chụp',
-                  color: LunaraColors.accentMint,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: LiquidGlassCard(
-                    borderRadius: 32,
-                    padding: const EdgeInsets.all(16),
-                    borderColor: LunaraColors.accentGold.withValues(alpha: 0.45),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const PalmOverlayWidget(size: 250, scanProgress: 0.45),
-                        Positioned(
-                          bottom: 8,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _stepChip('Chưa thấy', false),
-                              const Text(' → ', style: TextStyle(color: Colors.white54)),
-                              _stepChip('Đang căn', false),
-                              const Text(' → ', style: TextStyle(color: Colors.white54)),
-                              _stepChip('Đạt chuẩn', true),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 10),
+                  LiquidGlassPillButton(
+                    label: 'Chọn từ thư viện',
+                    primary: false,
+                    leadingIcon: Icons.photo_outlined,
+                    onPressed: _busy ? null : () => _pick(ImageSource.gallery),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _sideAction(
-                      icon: Icons.photo_library_outlined,
-                      label: 'Thư viện',
-                      onTap: () => _capture(ImageSource.gallery),
-                    ),
-                    GestureDetector(
-                      onTap: () => _capture(ImageSource.camera),
-                      child: Container(
-                        width: 78,
-                        height: 78,
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: LunaraColors.accentGold, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: LunaraColors.accentGold.withValues(alpha: 0.35),
-                              blurRadius: 24,
-                            ),
-                          ],
-                        ),
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [
-                                LunaraColors.accentGoldLight,
-                                LunaraColors.accentGold,
-                              ],
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            color: LunaraColors.textOnGold,
-                            size: 30,
-                          ),
-                        ),
-                      ),
-                    ),
-                    _sideAction(
-                      icon: Icons.wb_sunny_outlined,
-                      label: 'Trợ giúp',
-                      onTap: () => context.router.push(
-                        PalmErrorRoute(handSide: widget.handSide),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Hình ảnh được xử lý an toàn & không lưu tự động khi bật xóa',
-                style: LunaraTypography.caption(),
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stepChip(String text, bool active) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: active
-            ? LunaraColors.accentMint.withValues(alpha: 0.22)
-            : Colors.white.withValues(alpha: 0.06),
-        border: Border.all(
-          color: active ? LunaraColors.accentMint : Colors.white.withValues(alpha: 0.14),
-        ),
-      ),
-      child: Text(
-        text,
-        style: LunaraTypography.caption(
-          fontSize: 11,
-          color: active ? LunaraColors.accentMint : LunaraColors.textTertiary,
-          fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-    );
-  }
-
-  Widget _sideAction({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.08),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
             ),
-            child: Icon(icon, color: LunaraColors.textPrimary, size: 22),
-          ),
-          const SizedBox(height: 6),
-          Text(label, style: LunaraTypography.caption(fontSize: 11)),
-        ],
+          ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }

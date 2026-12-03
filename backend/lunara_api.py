@@ -11,6 +11,8 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from backend.lunara_ai import LIMITS, Ollama
+
 CATALOG = Path(__file__).resolve().parents[1] / "assets" / "data" / "catalog.json"
 JSON_LIMIT = 32_768
 
@@ -34,7 +36,8 @@ def published(entry, sign, day, locale):
 
 
 class LunaraApi:
-    def __init__(self, catalog=CATALOG, upstream=None):
+    def __init__(self, catalog=CATALOG, upstream=None, ai=None):
+        self.ai = ai
         if upstream:
             url = urlsplit(upstream)
             if url.scheme != "https" or not url.netloc or url.username or url.password or url.query or url.fragment:
@@ -72,12 +75,12 @@ class LunaraApi:
             pass
         return None
 
-    def dispatch(self, method, target):
+    def dispatch(self, method, target, body=None):
         url = urlsplit(target)
         if method == "GET" and url.path == "/health":
             return 200, {"status": "ok"}
-        if url.path in {"/v1/chat/messages", "/v1/palm/readings"} and method == "POST":
-            return 503, {"error": "feature_unavailable"}
+        if url.path in LIMITS and method == "POST":
+            return self.ai.handle(url.path, body) if self.ai else (503, {"error": "feature_unavailable"})
         if url.path != "/v1/horoscopes/daily" or method != "GET":
             return 404, {"error": "not_found"}
 
@@ -98,11 +101,27 @@ class LunaraApi:
 
 
 def make_server(host, port, api):
+    if api.ai and host != "127.0.0.1":
+        raise ValueError("The private AI pilot must bind to 127.0.0.1")
+
     class Handler(BaseHTTPRequestHandler):
+        timeout = 15
+
+        def handle_request(self):
+            path = urlsplit(self.path).path
+            if self.command == "POST" and path in LIMITS and api.ai:
+                if self.headers.get_content_type() != "application/json":
+                    return 415, {"error": "expected_json"}
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= LIMITS[path]:
+                    return 413, {"error": "invalid_length"}
+                return api.dispatch("POST", path, json.loads(self.rfile.read(length)))
+            return api.dispatch(self.command, self.path)
+
         def respond(self):
             try:
-                status, body = api.dispatch(self.command, self.path)
-            except ValueError:
+                status, body = self.handle_request()
+            except (ValueError, RecursionError):
                 status, body = 400, {"error": "invalid_request"}
             payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
@@ -126,6 +145,8 @@ if __name__ == "__main__":
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    with make_server(args.host, args.port, LunaraApi(upstream=os.getenv("LUNARA_HOROSCOPE_UPSTREAM"))) as server:
+    model = os.getenv("LUNARA_OLLAMA_MODEL", "").strip()
+    api = LunaraApi(upstream=os.getenv("LUNARA_HOROSCOPE_UPSTREAM"), ai=Ollama(model) if model else None)
+    with make_server(args.host, args.port, api) as server:
         print(f"Lunara API listening on {server.server_address[0]}:{server.server_address[1]}", flush=True)
         server.serve_forever()

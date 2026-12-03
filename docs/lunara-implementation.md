@@ -1,5 +1,7 @@
 # Báo cáo chuyển Lunara sang Flutter thuần
 
+Các số liệu dưới đây ghi nhận thời điểm chuyển từ WebView sang Flutter. Bản thử nghiệm sau đó đã bổ sung tích hợp Ollama cho chỉ tay và trò chuyện. Cách chạy và phạm vi kiểm thử hiện tại được ghi trong [README](../README.md).
+
 ## Phạm vi đã triển khai
 
 - Android và iOS dùng chung luồng khởi động Flutter. Chuyển giao diện, trạng thái và nghiệp vụ cốt lõi sang Dart và Cubit. Bỏ gói WebView, JavaScript, kiểm thử trình duyệt, màn hình Premium và thư viện thanh toán. HTML thiết kế chỉ còn trong tài liệu. Giữ tài nguyên biểu tượng dùng cho trình tạo icon và splash. UI dùng Roboto đóng gói và font serif của hệ điều hành để đọc ngoại tuyến.

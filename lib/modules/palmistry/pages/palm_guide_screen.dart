@@ -23,7 +23,7 @@ class PalmGuideScreen extends StatelessWidget {
             children: [
               LunaraAppBar(
                 title: 'Hướng dẫn chụp',
-                subtitle: 'Quy chuẩn AI Lunara · $handSide',
+                subtitle: handSide,
                 trailing: LunaraBadge(text: handSide),
               ),
               Expanded(
@@ -33,7 +33,7 @@ class PalmGuideScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Để hệ thống AI quét chính xác 4 đường vân chính, vui lòng chuẩn bị tư thế tay theo gợi ý:',
+                        'Chụp rõ lòng bàn tay từ cổ tay đến đầu ngón. Bạn sẽ được xem lại ảnh trước khi gửi.',
                         style: LunaraTypography.body(fontSize: 14),
                       ),
                       const SizedBox(height: 16),
@@ -158,7 +158,7 @@ class PalmGuideScreen extends StatelessWidget {
                             _stepRow(
                               '3',
                               'Giữ yên trong 2 giây',
-                              'Đưa lòng bàn tay vừa khít khung kính, AI sẽ tự động kích hoạt chế độ lấy nét & quét.',
+                              'Chạm lấy nét vào giữa lòng bàn tay rồi bấm chụp.',
                             ),
                           ],
                         ),
@@ -178,7 +178,7 @@ class PalmGuideScreen extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Ảnh bàn tay được mã hoá cục bộ và tự động huỷ ngay sau khi AI đọc chỉ tay.',
+                                'Chỉ gửi ảnh bàn tay của bạn. Tránh để khuôn mặt hoặc thông tin cá nhân lọt vào khung hình.',
                                 style: LunaraTypography.caption(
                                   color: LunaraColors.textSecondary,
                                 ),
@@ -190,19 +190,10 @@ class PalmGuideScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       LiquidGlassPillButton(
-                        label: 'Bắt đầu quét',
+                        label: 'Chụp hoặc chọn ảnh',
                         leadingIcon: Icons.camera_alt_rounded,
                         onPressed: () => context.router.push(
                           PalmCameraRoute(handSide: handSide),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      LiquidGlassPillButton(
-                        label: 'Hoặc chọn ảnh từ thư viện',
-                        primary: false,
-                        leadingIcon: Icons.photo_library_outlined,
-                        onPressed: () => context.router.push(
-                          PalmAnalyzingRoute(handSide: handSide),
                         ),
                       ),
                     ],

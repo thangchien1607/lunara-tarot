@@ -12,7 +12,7 @@
 | Chuyển dữ liệu chỉ áp dụng một lần | Bộ nhập kiểm tra ID lá, gộp bản ghi theo ID và ngày, xử lý ID cũ bị trùng và giữ ngày đã xóa. Bản ghi đã chuyển được xác nhận trong lần lưu Dart trước khi xóa bản sao cũ. Bài kiểm thử nạp lại bộ nhớ rồi kiểm tra các bản ghi và tình trạng xóa. |
 | Bài dự phòng đúng cung, ngôn ngữ và ngày | Mỗi cung có danh sách bài xuất bản sắp theo ngày. Tìm kiếm nhị phân lấy phần tử cuối cùng có ngày nhỏ hơn hoặc bằng ngày yêu cầu. API Python và kiểm thử Dart so sánh với phép quét tuyến tính. Bài nháp, bài tương lai và bản trả sai cung hoặc sai ngôn ngữ bị loại. |
 | So sánh hợp cung đối xứng | Tóm tắt dựa trên phép so sánh hai nguyên tố. Đổi thứ tự giữ nguyên quan hệ bằng nhau. Bài kiểm thử duyệt mọi cặp nguyên tố. |
-| Tính năng chỉ tay và trò chuyện đang đóng | Flutter hiển thị trạng thái chưa mở. Endpoint Python tương ứng trả 503. Phạm vi kiểm thử hiện tại không bao gồm chất lượng nhà cung cấp, hạn mức liên thiết bị, quyền camera và xóa ảnh khi bật dịch vụ. |
+| Chỉ gửi ảnh sau xác nhận, kết quả phụ thuộc phản hồi mô hình | Kiểm thử Flutter kiểm tra số yêu cầu trước khi gửi, gửi lại sau lỗi và hiển thị đúng kết quả. Kiểm thử API dùng HTTP loopback và phản hồi Ollama giả lập cho ảnh đọc được, ảnh cần chụp lại và lỗi mô hình. Chất lượng suy luận thật cần được đánh giá với mô hình đã cài. |
 
 ## Phản ví dụ lịch sử
 

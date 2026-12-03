@@ -89,7 +89,7 @@ class PalmErrorScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Hình ảnh được bảo mật & xử lý an toàn trên thiết bị',
+                  'Bạn có thể xem lại ảnh trước khi gửi.',
                   style: LunaraTypography.caption(),
                 ),
               ],

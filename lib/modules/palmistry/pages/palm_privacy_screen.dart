@@ -1,183 +1,65 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../shared/lunara/lunara_colors.dart';
 import '../../../shared/lunara/lunara_glass.dart';
 import '../../../shared/lunara/lunara_typography.dart';
-import '../../lunara_data/lunara_user_cubit.dart';
 
-/// 18 · Chỉ tay · Quyền riêng tư · Lunara
 @RoutePage()
 class PalmPrivacyScreen extends StatelessWidget {
   const PalmPrivacyScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final autoDelete = context.watch<LunaraUserCubit>().state.autoDeletePalmPhoto;
-
-    return Scaffold(
-      backgroundColor: LunaraColors.bgVoid,
-      body: CosmicBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              const LunaraAppBar(
-                title: 'Quyền riêng tư',
-                subtitle: 'Bảo mật & Minh bạch',
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 78,
-                        height: 78,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: LunaraColors.accentMint.withValues(alpha: 0.14),
-                          border: Border.all(
-                            color: LunaraColors.accentMint.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.verified_user_rounded,
-                          size: 38,
-                          color: LunaraColors.accentMint,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Ảnh bàn tay thuộc về riêng bạn',
-                        textAlign: TextAlign.center,
-                        style: LunaraTypography.displayMedium(fontSize: 27),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Lunara luôn minh bạch về cách xử lý hình ảnh trước khi bạn bắt đầu hành trình.',
-                        textAlign: TextAlign.center,
-                        style: LunaraTypography.body(fontSize: 14),
-                      ),
-                      const SizedBox(height: 18),
-
-                      _privacyItem(
-                        '🔒',
-                        'Mã hóa khi truyền tải (HTTPS)',
-                        'Ảnh chỉ được gửi an toàn để AI nhận diện các đường chỉ tay và trả về kết quả chuẩn xác.',
-                      ),
-                      const SizedBox(height: 10),
-                      _privacyItem(
-                        '🛡️',
-                        'Không dùng để huấn luyện AI',
-                        'Chúng tôi không chia sẻ hay dùng ảnh của bạn để huấn luyện mô hình khi chưa có sự đồng ý riêng.',
-                      ),
-                      const SizedBox(height: 10),
-                      _privacyItem(
-                        '🗑️',
-                        'Toàn quyền xóa bất cứ lúc nào',
-                        'Bạn có thể xóa từng kết quả chi tiết hoặc toàn bộ dữ liệu chỉ tay lưu trữ trong mục Tôi.',
-                      ),
-                      const SizedBox(height: 14),
-
-                      LiquidGlassCard(
-                        borderRadius: 22,
+  Widget build(BuildContext context) => Scaffold(
+    body: CosmicBackground(
+      child: SafeArea(
+        child: Column(
+          children: [
+            const LunaraAppBar(
+              title: 'Quyền riêng tư',
+              subtitle: 'Ảnh bàn tay',
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  for (final (title, detail) in const [
+                    (
+                      'Trước khi gửi',
+                      'Bạn chọn ảnh và xem lại trước khi đồng ý gửi. Lunara tạo bản sao thu nhỏ từ điểm ảnh để bỏ thông tin vị trí và các thông tin đính kèm.',
+                    ),
+                    (
+                      'Khi AI đọc ảnh',
+                      'Máy chủ Lunara chuyển ảnh cho mô hình Ollama chạy trên cùng máy chủ. API xử lý trong bộ nhớ và không ghi ảnh hay nội dung yêu cầu vào nhật ký.',
+                    ),
+                    (
+                      'Sau khi xem',
+                      'Ứng dụng chỉ hiển thị kết quả trong phiên này. Ảnh gốc trong thư viện vẫn do bạn quản lý. Máy ảnh và hệ điều hành có thể giữ bản chụp hoặc bản tạm.',
+                    ),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: LiquidGlassCard(
                         padding: const EdgeInsets.all(16),
-                        goldAccent: true,
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        'Xóa ảnh ngay sau khi phân tích',
-                                        style: LunaraTypography.label(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const LunaraBadge(
-                                    text: 'Khuyên bật',
-                                    color: LunaraColors.accentMint,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Chỉ lưu phần diễn giải văn bản kết quả, không lưu giữ ảnh bàn tay gốc.',
-                                    style: LunaraTypography.caption(fontSize: 11.5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Switch(
-                              value: autoDelete,
-                              activeThumbColor: LunaraColors.accentMint,
-                              onChanged: (v) => context
-                                  .read<LunaraUserCubit>()
-                                  .setAutoDeletePalmPhoto(v),
-                            ),
+                            Text(title, style: LunaraTypography.title()),
+                            const SizedBox(height: 6),
+                            Text(detail),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Dữ liệu sinh trắc học tuân thủ tiêu chuẩn mã hóa AES-256',
-                        textAlign: TextAlign.center,
-                        style: LunaraTypography.caption(
-                          color: LunaraColors.accentMint,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      LiquidGlassPillButton(
-                        label: 'Tôi hiểu và tiếp tục',
-                        onPressed: () => context.router.maybePop(),
-                      ),
-                      const SizedBox(height: 10),
-                      TextButton(
-                        onPressed: () {},
-                        child: Text(
-                          'Đọc Chính sách riêng tư đầy đủ',
-                          style: LunaraTypography.caption(
-                            color: LunaraColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
+                  LiquidGlassPillButton(
+                    label: 'Tôi hiểu',
+                    onPressed: () => context.router.maybePop(),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _privacyItem(String emoji, String title, String desc) {
-    return LiquidGlassCard(
-      borderRadius: 20,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 22)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: LunaraTypography.label(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Text(desc, style: LunaraTypography.caption(fontSize: 12.5)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }

@@ -21,10 +21,15 @@ class Initializer {
     runZonedGuarded<Future<void>>(
       () async {
         WidgetsFlutterBinding.ensureInitialized();
-        final catalog = rootBundle.loadString(catalogAsset);
+        final catalog = rootBundle.load(catalogAsset);
         sharedPreferences = await SharedPreferences.getInstance();
         await LunaraUserCubit.migrateLegacy(sharedPreferences!);
-        LunaraCatalog.load(jsonDecode(await catalog) as JsonObject);
+        // Decode the bundled JSON directly. loadString starts a worker isolate
+        // for this asset, which can pause before runApp in a debug session.
+        final bytes = Uint8List.sublistView(await catalog);
+        LunaraCatalog.load(
+          utf8.decoder.fuse(json.decoder).convert(bytes) as JsonObject,
+        );
         await SystemChrome.setPreferredOrientations([
           DeviceOrientation.portraitUp,
         ]);

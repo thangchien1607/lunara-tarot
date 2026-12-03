@@ -41,6 +41,10 @@ class _AppState extends State<App> {
       splitScreenMode: true,
       builder: (context, _) => MultiBlocProvider(
         providers: [
+          RepositoryProvider<LunaraApi>(
+            create: (_) => LunaraApi.forAi(),
+            dispose: (api) => api.close(),
+          ),
           BlocProvider(create: (_) => GlassQualityCubit(prefs: storage)),
           BlocProvider(create: (_) => LunaraUserCubit(prefs: storage)),
           BlocProvider(
