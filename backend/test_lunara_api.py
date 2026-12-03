@@ -2,8 +2,12 @@ import json
 import unittest
 from datetime import date, timedelta
 from threading import Thread
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from unittest.mock import patch
+from io import BytesIO
 
+from backend.lunara_ai import Ollama, LINES, PALM_PATH, CHAT_PATH
 from backend.lunara_api import LunaraApi, make_server
 
 
@@ -50,3 +54,50 @@ class LunaraApiTests(unittest.TestCase):
         for url in ("http://example.invalid", "https://name:pass@example.invalid", "https://example.invalid?q=x"):
             with self.assertRaises(ValueError):
                 LunaraApi(upstream=url)
+
+    def test_ai_pilot_over_http_uses_the_image_and_validates_model_responses(self):
+        ai = Ollama("test-vision")
+        api = LunaraApi(ai=ai)
+        with self.assertRaises(ValueError):
+            make_server("0.0.0.0", 0, api)
+        image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ZkAAAAASUVORK5CYII="
+        lines = {name: {"observation": "", "reflection": ""} for name in LINES}
+        lines["heart"] = {"observation": "Nếp gấp cong.", "reflection": "Hãy lắng nghe."}
+        with make_server("127.0.0.1", 0, api) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            def post(path, data):
+                url = f"http://127.0.0.1:{server.server_port}{path}"
+                request = Request(url, data=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
+                try:
+                    with urlopen(request, timeout=3) as response:
+                        return response.status, json.load(response)
+                except HTTPError as error:
+                    with error:
+                        return error.code, json.load(error)
+
+            try:
+                with patch("backend.lunara_ai.urlopen") as provider:
+                    palm = {"hand": "right", "image": image}
+                    self.assertEqual(post(PALM_PATH, dict(palm, image="bad"))[0], 400)
+                    provider.assert_not_called()
+                    def reply(content):
+                        provider.return_value = BytesIO(json.dumps({"message": {"content": content}}).encode())
+                    reply(json.dumps({"readable": True, "lines": lines}))
+                    self.assertEqual(post(PALM_PATH, palm), (200, {"hand": "right", "lines": {"heart": lines["heart"]}}))
+                    request = json.loads(provider.call_args.args[0].data)
+                    self.assertEqual(request["messages"][-1]["images"], [image])
+                    self.assertEqual(request["model"], "test-vision")
+                    reply(json.dumps({"readable": False, "hint": "Chụp sáng hơn."}))
+                    self.assertEqual(post(PALM_PATH, palm), (422, {"error": "retake", "hint": "Chụp sáng hơn."}))
+                    reply("broken json")
+                    self.assertEqual(post(PALM_PATH, palm)[0], 502)
+                    turns = [{"role": "user", "content": "Lá The Star nghĩa là gì?"}]
+                    reply("Một lời gợi mở.")
+                    self.assertEqual(post(CHAT_PATH, {"messages": turns}), (200, {"reply": "Một lời gợi mở."}))
+                    self.assertEqual(post(CHAT_PATH, {"messages": [{"role": "system", "content": "x"}]})[0], 400)
+                    provider.side_effect = TimeoutError()
+                    self.assertEqual(post(CHAT_PATH, {"messages": turns})[0], 503)
+            finally:
+                server.shutdown()
+                thread.join()

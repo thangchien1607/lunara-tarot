@@ -10,6 +10,8 @@ import '../../../shared/lunara/lunara_typography.dart';
 import '../../lunara_data/lunara_catalog.dart';
 import '../../lunara_data/lunara_user_cubit.dart';
 import '../daily_horoscope_text.dart';
+import '../constellation_directory.dart';
+import '../moon_phase.dart';
 
 /// 24 · Cung hoàng đạo | 27 · Chòm sao | 28 · Lá số sinh
 @RoutePage()
@@ -24,7 +26,6 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
   int _section = 0;
   String? _selectedZodiacId;
   int _constellationIndex = 0;
-  bool _arEnabled = false;
 
   @override
   Widget build(BuildContext context) {
@@ -336,27 +337,18 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
   /// Screen 27 · Chòm sao
   Widget _buildConstellations27(BuildContext context) {
     final c = LunaraCatalog.constellations[_constellationIndex];
+    final phase = moonPhase(DateTime.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const LunaraBadge(
-              text: '🌙 Trăng khuyết · 68% · Hà Nội 21:00',
-              color: LunaraColors.accentCyan,
-            ),
-            LiquidGlassChip(
-              label: _arEnabled ? 'AR Đang bật' : 'Hướng lên trời AR',
-              selected: _arEnabled,
-              accentColor: LunaraColors.accentGold,
-              onTap: () => setState(() => _arEnabled = !_arEnabled),
-            ),
-          ],
+        ActionChip(
+          label: Text('${phase.name} · ≈ ${phase.illumination}%'),
+          avatar: const Icon(Icons.nightlight_outlined),
+          onPressed: () => showMoonPhase(context, DateTime.now()),
         ),
         const SizedBox(height: 14),
 
-        const ConstellationMapWidget(height: 246),
+        if (c.nameEn == 'Orion') const ConstellationMapWidget(height: 246),
         const SizedBox(height: 14),
 
         // Quick constellation switcher
@@ -431,11 +423,14 @@ class _AstrologyHubPageState extends State<AstrologyHubPage> {
                       primary: false,
                       height: 44,
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Danh mục 88 chòm sao quốc tế (IAU) ✦',
-                            ),
+                        showModalBottomSheet<void>(
+                          context: context,
+                          useSafeArea: true,
+                          isScrollControlled: true,
+                          showDragHandle: true,
+                          builder: (_) => const FractionallySizedBox(
+                            heightFactor: .85,
+                            child: ConstellationDirectory(),
                           ),
                         );
                       },

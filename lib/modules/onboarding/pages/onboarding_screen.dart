@@ -187,7 +187,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const LunaraBadge(
-                    text: 'AI SCAN · PALM 4.0 · 99.4% MATCH',
+                    text: 'XEM CHỈ TAY',
                     color: LunaraColors.accentCyan,
                   ),
                   const SizedBox(height: 12),
@@ -231,7 +231,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const LunaraBadge(
-                    text: 'AI CHUẨN XÁC · AN TÂM TUYỆT ĐỐI',
+                    text: 'QUYỀN RIÊNG TƯ',
                     color: LunaraColors.accentMint,
                   ),
                   const SizedBox(height: 22),
@@ -264,7 +264,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     alignment: WrapAlignment.center,
                     children: const [
                       LiquidGlassChip(
-                        label: '🔒 Xóa ảnh sau quét',
+                        label: 'Xem lại trước khi gửi',
                         selected: true,
                         accentColor: LunaraColors.accentMint,
                       ),
@@ -283,7 +283,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             badge: 'Bảo mật & Minh bạch',
             title: 'Riêng tư và nhẹ nhàng',
             body:
-                'Ảnh bàn tay của bạn được mã hóa và mặc định xóa ngay sau khi phân tích. Mọi nội dung chỉ mang tính giải trí và gợi mở, không thay thế lời khuyên chuyên môn.',
+                'Bạn chọn ảnh gửi cho máy chủ AI. Kết quả xem tay chỉ hiển thị trong phiên này và mang tính giải trí, chiêm nghiệm.',
             ctaLabel: 'Bắt đầu hành trình',
           ),
         ],

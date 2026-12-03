@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -17,8 +16,8 @@ enum CosmicMood {
   constellationNight,
 }
 
-/// Living cosmic mesh background with glowing nebula orbs & subtle starfield.
-class CosmicBackground extends StatefulWidget {
+/// Cosmic background with glowing nebula orbs and a static starfield.
+class CosmicBackground extends StatelessWidget {
   final Widget child;
   final CosmicMood mood;
   final Color? customOrbColor;
@@ -30,38 +29,15 @@ class CosmicBackground extends StatefulWidget {
     this.customOrbColor,
   });
 
-  @override
-  State<CosmicBackground> createState() => _CosmicBackgroundState();
-}
-
-class _CosmicBackgroundState extends State<CosmicBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 18),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   (Color, Color, Color) _moodOrbs() {
-    if (widget.customOrbColor != null) {
+    if (customOrbColor != null) {
       return (
-        widget.customOrbColor!.withValues(alpha: 0.32),
+        customOrbColor!.withValues(alpha: 0.32),
         LunaraColors.bgAurora.withValues(alpha: 0.40),
         LunaraColors.accentGold.withValues(alpha: 0.16),
       );
     }
-    switch (widget.mood) {
+    switch (mood) {
       case CosmicMood.palmistryWarm:
         return (
           LunaraColors.accentGold.withValues(alpha: 0.24),
@@ -117,36 +93,23 @@ class _CosmicBackgroundState extends State<CosmicBackground>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (quality != GlassQuality.fallback)
-            AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final t = _controller.value;
-                final dx = math.sin(t * math.pi) * 18;
-                final dy = math.cos(t * math.pi) * 14;
-                return IgnorePointer(
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: -110 + dy,
-                        left: -70 + dx,
-                        child: _AmbientOrb(size: 320, color: orb1),
-                      ),
-                      Positioned(
-                        top: 220 - dy,
-                        right: -90 - dx,
-                        child: _AmbientOrb(size: 280, color: orb2),
-                      ),
-                      Positioned(
-                        bottom: -80 + dy * 0.6,
-                        left: 30 - dx * 0.5,
-                        child: _AmbientOrb(size: 260, color: orb3),
-                      ),
-                    ],
-                  ),
-                );
-              },
+          if (quality != GlassQuality.fallback) ...[
+            Positioned(
+              top: -96,
+              left: -70,
+              child: IgnorePointer(child: _AmbientOrb(size: 320, color: orb1)),
             ),
+            Positioned(
+              top: 206,
+              right: -90,
+              child: IgnorePointer(child: _AmbientOrb(size: 280, color: orb2)),
+            ),
+            Positioned(
+              bottom: -72,
+              left: 30,
+              child: IgnorePointer(child: _AmbientOrb(size: 260, color: orb3)),
+            ),
+          ],
           IgnorePointer(
             child: CustomPaint(
               painter: _StarfieldPainter(
@@ -155,7 +118,7 @@ class _CosmicBackgroundState extends State<CosmicBackground>
               size: Size.infinite,
             ),
           ),
-          widget.child,
+          child,
         ],
       ),
     );
